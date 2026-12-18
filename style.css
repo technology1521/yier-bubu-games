@@ -181,3 +181,40 @@ canvas{width:100%;aspect-ratio:3/4;display:block;touch-action:none;outline:none;
  .pop button{margin-top:10px;min-height:30px;font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.choices{display:flex;align-items:center;gap:10px;margin-left:auto}
+#openBook{background:#ffebcd;color:#854b28;font-size:15px;line-height:20px;padding:3px 15px 3px 8px;border-radius:26px;white-space:nowrap;box-shadow:0 2px 0 #eac6a756;gap:5px}
+#openBook img,#inGameBook img{width:27px;height:32px;object-fit:contain}
+#book{padding:0;width:min(94vw,460px);max-height:92dvh;border:0;border-radius:24px;color:var(--ink);background:var(--light);box-shadow:0 10px 50px #5f332835}
+#book::backdrop{background:#44221a78;backdrop-filter:blur(4px)}
+.paper{padding:23px}
+.bookHead,#chapters,#roster article{display:flex;align-items:center}
+.bookHead{justify-content:space-between;margin:0 2px 14px}
+.bookHead small{color:#ae5734;font-weight:700;letter-spacing:.09em}
+.bookHead h2{margin-top:4px}
+#closeBook{font-size:24px}
+#roster article{gap:10px;padding:12px 12px 12px 5px;background:white;border:1px solid var(--line);border-radius:19px;margin-top:10px}
+#roster img{width:27%;height:auto;max-height:131px;object-fit:contain}
+#roster h3{font-size:17px;display:inline;margin:0 6px 0 0;line-height:1.75}
+#roster strong{font-size:12px;color:#a84722;background:#ffead8;padding:3px 7px;border-radius:11px;white-space:nowrap}
+#roster p{font-size:14px;line-height:1.58;color:#6c5040;margin-top:5px}
+#chapters{gap:20px;justify-content:center;margin-top:16px}
+#chapter{font-size:14px;min-width:54px;text-align:center}
+#bookPlay{display:flex;margin:16px auto 5px;font-size:16px;min-height:42px}
+body:has(#book[open]){overflow:hidden}
+@media(max-width:1090px){.shelf{flex-wrap:wrap;gap:14px}#filters{order:3;width:100%}}
+@media(max-width:620px){
+ .choices{gap:6px}
+ #openBook{font-size:clamp(12px,3.3vw,14px);padding:2px 9px 2px 5px;gap:2px}
+ #openBook img{height:28px;width:23px}
+ .paper{padding:15px}
+ .bar{gap:6px}
+}
+@media(max-width:370px),(max-height:560px){
+ .shelf{gap:8px}.shelf h2{font-size:17px}
+ #openBook img,#random svg{display:none}
+ #openBook{padding:6px 10px}
+ .bar h2{font-size:14px;letter-spacing:0}
+ .bar .round{width:30px;height:30px}
+ #roster p{font-size:13px}
+ #roster h3{font-size:15px}
+}

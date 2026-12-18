@@ -3,7 +3,7 @@
   const $=s=>document.querySelector(s);
   const catalog=[
     ['picnic','野餐保卫战','策略','路线塔防','选择伙伴，点空位布阵。守住野餐篮，击退 5 波小虫！','点伙伴可升级或回收，右下角开战或加速'],
-    ['orchard','果园守卫队','策略','分路防守','守住四条果道，搭配连发、减速和产蜜蜂巢。阵雨蓄满后可冰冻全场。','拖动卡片布阵，别让小虫冲过果园底线'],
+    ['orchard','果园守卫队','策略','分路防守','守住四条果道，搭配穿透、缠绕和产蜜治疗。阵雨蓄满后可冰冻全场。','拖动卡片布阵，别让小虫冲过果园底线'],
     ['meadow','星星大作战','动作','生存割草','拖动或用方向键走位，一二会自动出击。收集星星升级，生存 60 秒！','拖动走位，升级时点选技能或按 1、2、3'],
     ['blend','水果碰碰乐','益智','水果合成','拖动瞄准，松手投放。同种水果碰撞会合成，试试合出大西瓜！','别堆过虚线，可用左右键调整、空格投放'],
     ['candy','糖果消消乐','益智','连锁三消','滑动或依次点选相邻糖果，连成三个就能消除。24 步内拿到 1450 分！','交换相邻糖果，试试连续消除'],
@@ -26,25 +26,53 @@
     }
     return pics.get(name);
   };
-  const names=['yier','bubu'];
-  const strips={happy:[16,16],hurt:[5,8],attack:[4,14]};
+  const roles=window.parkRoles;
   function pet(c,role,x,y,size,pose='idle',t=0){
-    const i=Number(role==='mint'), who=names[i];
-    const blink=(t+.57*i)%3.4>3.25;
-    const frames=strips[pose]?.[i];
-    const asset=frames?who+'-'+pose:who+'-standing'+(blink?'-blink':'-open');
-    let im=getPic(asset);
-    const ready=im.complete&&im.naturalWidth;
-    if(!ready) im=getPic(who+'-standing-open');
-    if(!im.complete||!im.naturalWidth)return;
-    const bob=Math.sin(t*4.5+i)*size*.023;
-    if(frames&&ready){
-      const frame=Math.floor(t*(pose==='attack'?16:11))%frames;
-      c.drawImage(im,frame*136,0,136,136,x-size/2,y-size/2+bob,size,size);
-    }else{
-      const w=size*im.width/im.height;
-      c.drawImage(im,x-w/2,y-size/2+bob,w,size);
+    const slot=role==='extra'?2:Number(role==='mint');
+    const [name]=roles[current.id][slot];
+    const closed=(t+.62*slot)%3.5>3.34 || pose==='hurt';
+    let im=getPic('roles/'+name+(closed?'-blink':''));
+    if(!im.naturalWidth)im=getPic('roles/'+name);
+    if(!im.naturalWidth)return;
+    const attack=pose==='attack',happy=pose==='happy',hurt=pose==='hurt';
+    const pulse=Math.sin(t*5+slot);
+    const hop=happy?Math.abs(Math.sin(t*7))*.11:0;
+    const h=size*(1.05+.012*pulse);
+    const w=h*5/6;
+    c.save();
+    c.translate(x+(hurt?Math.sin(t*51)*size*.055:0),y+size*(.015*pulse-hop-.02));
+    c.rotate(attack?-.13:happy?pulse*.095:hurt?.14:0);
+    c.drawImage(im,-w/2,-h/2,w,h);
+    if(attack||happy){
+      c.fillStyle=attack?'#ffaf29':'#fff055';
+      c.strokeStyle='#fff';c.lineWidth=Math.max(1,size*.022);
+      c.translate(size*.36,-size*.19);c.beginPath();
+      for(let j=0;j<8;j++){
+        const r=size*(j%2?.048:.14);
+        c.lineTo(r*Math.cos(j*Math.PI/4),r*Math.sin(j*Math.PI/4));
+      }
+      c.closePath();c.fill();c.stroke();
     }
+    c.restore();
+  }
+  function showRoles(id){
+    const g=byId.get(id);
+    $('#bookTitle').textContent=g.title;
+    $('#roster').innerHTML=roles[id].map(([file,name,skill,desc])=>
+      '<article><img src="art/roles/'+file+'.webp" alt=""><div><h3>'+name+'</h3><strong>'+skill+'</strong><p>'+desc+'</p></div></article>'
+    ).join('');
+    $('#chapter').textContent=(catalog.indexOf(g)+1)+' / '+catalog.length;
+    $('#bookPlay').onclick=()=>{$('#book').close();launch(id)};
+    for(const [sel,dir] of [['#backGame',-1],['#nextGame',1]]){
+      $(sel).onclick=()=>showRoles(catalog[(catalog.indexOf(g)+dir+catalog.length)%catalog.length].id);
+    }
+  }
+  function openBook(){
+    if(current&&mode==='play')pause();
+    showRoles(current?.id||picks[slide][0]);
+    $('#bookPlay').hidden=!!current;
+    $('#chapters').hidden=!!current;
+    $('#book').showModal();
   }
   let profile={};
   try{profile=JSON.parse(localStorage.getItem('yibu.park.v1'))||{}}catch{}
@@ -175,7 +203,7 @@
     keys.clear();pointer=null;cancelAnimationFrame(raf);
     game=games.get(current.id)({keys,hud,sound,pet,end});
     draw();
-    if(intro)overlay('intro',current.title,current.help,'开始挑战',current.id==='dash'?'ride':'bounce',Object.hasOwn(best,current.id)?'最高 '+best[current.id]+' 分':'');
+    if(intro)overlay('intro',current.title,current.help,'开始挑战','roles/'+roles[current.id][0][0],Object.hasOwn(best,current.id)?'最高 '+best[current.id]+' 分':'');
     else resume();
   }
   function pause(){
@@ -190,12 +218,13 @@
     if(!current)scroll=window.scrollY;
     current=byId.get(id);
     $('#title').textContent=current.title;
+    $('#inGameBook img').src='art/roles/'+roles[id][0][0]+'.webp';
     document.title=current.title+' · 一二布布游乐园';
     $('#hint').textContent=current.hint;
     canvas.setAttribute('aria-label',current.title+'。'+current.help);
     $('#lobby').hidden=true;$('#room').hidden=false;
     document.body.classList.add('playing');
-    for(const name of names)for(const suffix of ['standing-open','standing-blink',...Object.keys(strips)])getPic(name+'-'+suffix);
+    for(const [file] of roles[id]){getPic('roles/'+file);getPic('roles/'+file+'-blink')}
     fresh(['meadow','dash','pair','snake'].includes(id));
   }
   function launch(id){
@@ -232,7 +261,7 @@
   canvas.onpointercancel=e=>{if(pointer===e.pointerId){pointer=null;pause()}};
   canvas.oncontextmenu=e=>e.preventDefault();
   window.addEventListener('keydown',e=>{
-    if(!current||e.metaKey||e.altKey||e.ctrlKey)return;
+    if($('#book').open||!current||e.metaKey||e.altKey||e.ctrlKey)return;
     if(e.key==='Escape'||e.key.toLowerCase()==='p'){
       e.preventDefault();if(!e.repeat)pause();return;
     }
@@ -248,6 +277,9 @@
   window.openPark=()=>{
     for(const g of catalog)if(!games.has(g.id))throw new Error('缺少游戏 '+g.id);
     paintAudio();
+    $('#openBook').onclick=$('#inGameBook').onclick=openBook;
+    $('#closeBook').onclick=()=>$('#book').close();
+    $('#book').onclick=e=>{if(e.target===$('#book'))$('#book').close()};
     picks.forEach(([id],i)=>{
       const dot=document.createElement('button');
       dot.setAttribute('aria-label','推荐 '+byId.get(id).title);

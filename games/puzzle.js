@@ -78,6 +78,19 @@
     api.pet(c,'peach',55,49+Math.sin(time*3)*2,80,pose,time);
     api.pet(c,'mint',425,49+Math.cos(time*3)*2,80,pose,time);
   }
+  function skillStrip(c,y,time,left,right) {
+    [left,right].forEach(([caption,until,active],i)=>{
+      const lit=until>time,x=i?244:12;
+      const color=i?'#895023':'#ad3658';
+      box(c,x,y,224,28,14,lit?(i?'#ffd666':'#ffafc7'):(i?'#fff1d4':'#fff0f6'),lit?color:'#fff',1.6);
+      if(lit) {
+        const r=6+Math.sin(time*11)*2;
+        sparkle(c,x+15,y+14,r,'#fff');
+        sparkle(c,x+209,y+14,r,'#fff');
+      }
+      label(c,lit?active:caption,x+112,y+14,16,color);
+    });
+  }
   function burstPool() {
     let motes=[];
     return {
@@ -177,6 +190,7 @@
     const fx=burstPool(), balls=[];
     let time=0,score=0,aim=240,current=0,next=1,delay=0,held=false,combo=0;
     let danger=0,lastMerge=-10,best=2,done=false,winDelay=0;
+    let merges=0,drops=0,berryUntil=0,lemonUntil=0;
     const hud=()=>api.hud('得分 '+score,'最大 '+fruits[best][0],'目标 西瓜');
     function add(k,x,y,age=0) {
       const b={k,x,y,vx:0,vy:0,r:radii[k],angle:0,age};
@@ -190,10 +204,14 @@
       if(delay>0||done||winDelay>0)return;
       aimAt(x);
       add(current,aim,startY).vy=44;
-      current=next; next=pick(best>=4?4:3);
+      current=next;
+      // The preview is a promise. Only change the new preview after the toss.
+      const twins=++drops%5===0;
+      next=twins?current:pick(best>=4?4:3);
+      if(twins)lemonUntil=time+1.4;
       delay=.44;
       aimAt(aim);
-      api.sound('tap');
+      api.sound(twins?'good':'tap');
     }
     function combine(a,b) {
       const k=a.k+1;
@@ -203,7 +221,9 @@
       child.vx=(a.vx+b.vx)*.45; child.vy=-52;
       combo=time-lastMerge<.85 ? combo+1 : 1;
       lastMerge=time;
-      const gain=5*(1<<k)*Math.min(combo,5);
+      const bonus=++merges%4===0;
+      if(bonus)berryUntil=time+1.4;
+      const gain=5*(1<<k)*Math.min(combo,5)*(bonus?1.5:1);
       score+=gain; best=Math.max(best,k);
       fx.emit(child.x,child.y-14,fruits[k][2],'+'+gain,15);
       api.sound('good'); hud();
@@ -285,8 +305,8 @@
       box(c,24,136,432,415,19,'#ffffff3d','#92caca',2);
       for(let i=0;i<5;i++) oval(c,74+i*85,513-i%2*34,26,'#ffffff3d',null,0,11);
       const pose=danger?'hurt':time-lastMerge<.7?'happy':'idle';
-      api.pet(c,'peach',44,40+2*Math.sin(time*3),69,pose,time);
-      api.pet(c,'mint',437,40+2*Math.cos(time*3),69,pose,time);
+      api.pet(c,'peach',44,40+2*Math.sin(time*3),69,time<berryUntil?'happy':pose,time);
+      api.pet(c,'mint',437,40+2*Math.cos(time*3),69,time<lemonUntil?'happy':pose,time);
       box(c,82,11,316,54,22,'#fffef5ec','#fff',2);
       label(c,danger?'果篮快满啦':combo>1&&time-lastMerge<.85?combo+' 连碰！':'松手投水果',161,39,20,danger?'#cf4444':ink);
       stroke(c,241,22,241,53,'#e7dcd2',2);
@@ -303,13 +323,17 @@
         fruit(c,b.k,b.x,b.y,b.r*scale,b.angle);
       }
       if(!delay&&!done&&!winDelay)fruit(c,current,aim,startY,radii[current],Math.sin(time*4)*.08);
-      box(c,12,570,456,59,27,'#fffdef','#fff',3);
+      box(c,12,565,456,42,21,'#fffdef','#fff',2);
       for(let k=0;k<9;k++) {
-        if(k<8) label(c,'›',65+50*k,601,21,'#ad977b');
-        if(k===best)oval(c,40+50*k,600,21,'#ffedb0','#f9bb4a',2);
-        fruit(c,k,40+50*k,600,13+.64*k);
+        if(k<8) label(c,'›',65+50*k,587,21,'#ad977b');
+        if(k===best)oval(c,40+50*k,586,19,'#ffedb0','#f9bb4a',2);
+        fruit(c,k,40+50*k,586,12+.57*k);
       }
-      fx.draw(c); c.restore();
+      fx.draw(c);
+      skillStrip(c,609,time,
+        ['一二 · 合成加分 '+merges%4+'/4',berryUntil,'草莓一二 · 得分 ×1.5'],
+        ['布布 · 投果成双 '+drops%5+'/5',lemonUntil,'柠檬布布 · 连送同果']);
+      c.restore();
     }
     return {update,draw,
       down(x) { held=true; aimAt(x); },
@@ -378,6 +402,7 @@
     const X=i=>60+i%n*60,Y=i=>136+Math.floor(i/n)*60;
     let cells=[],time=0,idle=0,score=0,moves=24,chain=0,selected=-1,start=null;
     let mode='ready',phase=0,duration=0,tween=[],popping=new Set(),hint,notice='',until=0;
+    let turns=0,sugarUntil=0,cocoaUntil=0;
     function hud() { api.hud('得分 '+score,'剩余 '+moves+' 步','目标 '+goal); }
     function swap(i,j) { [cells[i],cells[j]]=[cells[j],cells[i]]; }
     function findMatches(expand=false) {
@@ -457,7 +482,24 @@
         idle=0;mode='ready';
         return;
       }
-      if(mode==='swap')moves--;
+      // Cascades and rejected swaps do not charge either skill.
+      if(mode==='swap') {
+        moves--; turns++;
+        if(turns%4===0) {
+          sugarUntil=time+1.5;
+          const adjacent=new Set();
+          for(const i of popping) {
+            for(const j of [i-1,i+1,i-n,i+n]) {
+              if(j>=0&&j<total&&!popping.has(j)&&Math.abs(X(i)-X(j))+Math.abs(Y(i)-Y(j))===60)adjacent.add(j);
+            }
+          }
+          for(const j of shuffle([...adjacent]).slice(0,2))popping.add(j);
+        }
+        if(turns%7===0) {
+          moves++;
+          cocoaUntil=time+1.5;
+        }
+      }
       chain++;
       const gain=popping.size*10*Math.min(chain,6);
       score+=gain; hud();
@@ -548,10 +590,14 @@
         candy(c,cells[i],x,y,s);
       }
       c.restore();
-      box(c,25,557,430,68,22,'#fffaf0d9');
-      label(c,time<until?notice:idle>=4?'试着交换亮起的两颗糖':'滑动或点选相邻的糖果',240,579,20);
-      label(c,'四连清整行或整列，五连清同色',240,605,16,'#9b634e');
-      fx.draw(c); c.restore();
+      box(c,25,547,430,54,22,'#fffaf0d9');
+      label(c,time<until?notice:idle>=4?'试着交换亮起的两颗糖':'滑动或点选相邻的糖果',240,563,20);
+      label(c,'四连清整行或整列，五连清同色',240,586,16,'#9b634e');
+      fx.draw(c);
+      skillStrip(c,605,time,
+        ['一二 · 加消两颗 '+turns%4+'/4',sugarUntil,'糖果一二 · 追加消除'],
+        ['布布 · 返还一步 '+turns%7+'/7',cocoaUntil,'巧克力布布 · 步数 +1']);
+      c.restore();
     }
     return {draw,update,down,move:swipe,up};
   });
@@ -642,6 +688,7 @@
     const fx=burstPool();
     let round=0,score=0,seconds=0,time=0,matched=0,streak=0,deck=[],first=-1,second=-1;
     let phase='',remaining=0,step=0,yStart=0,stamp='';
+    let misses=0,cakeUntil=0,puddingUntil=0;
     function hud() {
       const key=[round,matched,score,Math.ceil(seconds)].join('/');
       if(key===stamp)return;
@@ -653,6 +700,7 @@
       const cfg=rounds[round];
       const types=shuffle(Array.from({length:10},(_,i)=>i)).slice(0,cfg.pairs);
       seconds=cfg.seconds; matched=0; first=second=-1; streak=0;
+      misses=0; cakeUntil=puddingUntil=0;
       step=Math.min(108,442/(cfg.pairs/2));
       yStart=315-step*(cfg.pairs/2-1)/2;
       deck=shuffle(types.concat(types)).map((id,i)=>({
@@ -672,17 +720,19 @@
     }
     function finishMatch() {
       if(deck[first].id!==deck[second].id) {
-        streak=0; enter('miss',.46);
+        streak=0; misses++; enter('miss',.46);
         api.sound('bad');
         return;
       }
       deck[first].hit=deck[second].hit=true;
       streak++; matched++;
+      const bonus=streak%2===0;
+      if(bonus)cakeUntil=time+1.4;
       const gain=100+25*Math.min(streak-1,4);
-      score+=gain; seconds+=2;
+      score+=gain; seconds+=bonus?4:2;
       for(const i of [first,second]) {
         const d=deck[i];
-        fx.emit(d.x,d.y,'#ff9eb4',i===first?'+'+gain:'+2 秒',13);
+        fx.emit(d.x,d.y,'#ff9eb4',i===first?'+'+gain:bonus?'+4 秒':'+2 秒',13);
       }
       api.sound('good');
       first=second=-1;
@@ -712,7 +762,13 @@
       if(phase==='preview')enter('close',.24);
       else if(phase==='close')enter('play');
       else if(phase==='look')finishMatch();
-      else if(phase==='miss') { first=second=-1; enter('close',.21); }
+      else if(phase==='miss'&&misses===3) {
+        // Reveal one real pair once per round. Players still need to find it themselves.
+        second=deck.findIndex((d,i)=>i!==first&&d.id===deck[first].id);
+        enter('peek',1.35); puddingUntil=time+1.6;
+        api.sound('good');
+      }
+      else if(phase==='miss'||phase==='peek') { first=second=-1; enter('close',.21); }
       else if(phase==='clear') {
         if(round===rounds.length-1) {
           enter('done'); api.end(score,true,'找齐 20 对甜点，一起开动吧！');
@@ -756,10 +812,14 @@
         }
         c.restore();
       }
-      box(c,23,561,434,62,23,'#ffffffc9');
-      label(c,preview?'轻点跳过预览':clear?'时间奖励  +'+Math.ceil(seconds)*5+' 分':phase==='miss'?'再想想，另一块在哪里？':streak>1?streak+' 连对！':'翻开两张相同的甜点牌',240,580,19);
-      label(c,'每配对成功一次，奖励 2 秒',240,605,16,'#82658e');
-      fx.draw(c); c.restore();
+      box(c,23,552,434,48,22,'#ffffffc9');
+      label(c,preview?'轻点跳过预览':clear?'时间奖励  +'+Math.ceil(seconds)*5+' 分':phase==='peek'?'记住布布找出的这一对':phase==='miss'?'再想想，另一块在哪里？':streak>1?streak+' 连对！':'翻开两张相同的甜点牌',240,566,19);
+      label(c,'配对成功加 2 秒，每连对两次再加 2 秒',240,587,16,'#82658e');
+      fx.draw(c);
+      skillStrip(c,605,time,
+        ['一二 · 连对加时 '+streak%2+'/2',cakeUntil,'草莓蛋糕一二 · 再加 2 秒'],
+        [misses>=3?'布布 · 本关已提示':'布布 · 配错提示 '+misses+'/3',puddingUntil,'布丁布布 · 提示一对']);
+      c.restore();
     }
     return {update,draw,down};
   });

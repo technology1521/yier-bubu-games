@@ -9,7 +9,7 @@
   <meta property="og:image" content="https://technology1521.github.io/yier-bubu-games/preview.jpg">
   <title>一二布布游乐园</title>
   <link rel="icon" href="art/yier-jump.webp">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -53,7 +53,7 @@
         <div class="shelf">
           <h2><svg><use href="#ico-pad"/></svg>游戏大厅</h2>
           <div id="filters" role="group" aria-label="游戏分类"></div>
-          <button id="random"><svg><use href="#ico-shuffle"/></svg>随机玩</button>
+          <div class="choices"><button id="openBook"><img src="art/roles/carrot.webp" alt="">角色图鉴</button><button id="random"><svg><use href="#ico-shuffle"/></svg>随机玩</button></div>
         </div>
         <div id="cards"></div>
       </section>
@@ -66,6 +66,7 @@
         <button class="round" id="home" aria-label="返回大厅"><svg class="back"><use href="#ico-arrow"/></svg></button>
         <h2 id="title"></h2>
         <button class="round audio"></button>
+        <button class="round" id="inGameBook" aria-label="角色技能"><img src="art/roles/star.webp" alt=""></button>
         <button class="round" id="retry" aria-label="重新开始"><svg><use href="#ico-retry"/></svg></button>
         <button class="round" id="pause" aria-label="暂停游戏"><svg><use href="#ico-pause"/></svg></button>
       </div>
@@ -86,13 +87,29 @@
       <p id="hint"></p>
     </div>
   </section>
+  <dialog id="book" aria-labelledby="bookTitle">
+    <div class="paper">
+      <div class="bookHead">
+        <div><small>一二布布 · 角色图鉴</small><h2 id="bookTitle"></h2></div>
+        <button id="closeBook" class="round" aria-label="关闭图鉴">×</button>
+      </div>
+      <div id="roster"></div>
+      <div id="chapters">
+        <button id="backGame" class="round" aria-label="前一个游戏"><svg class="back"><use href="#ico-arrow"/></svg></button>
+        <b id="chapter"></b>
+        <button id="nextGame" class="round" aria-label="下一个游戏"><svg><use href="#ico-arrow"/></svg></button>
+      </div>
+      <button class="primary" id="bookPlay">去玩这一款</button>
+    </div>
+  </dialog>
   <noscript>请开启 JavaScript 来玩游戏。</noscript>
-  <script src="covers.js"></script>
-  <script src="scenes.js"></script>
-  <script src="park.js"></script>
-  <script src="games/defense.js"></script>
-  <script src="games/puzzle.js"></script>
-  <script src="games/arcade.js"></script>
+  <script src="covers.js?v=2"></script>
+  <script src="scenes.js?v=2"></script>
+  <script src="roles.js"></script>
+  <script src="park.js?v=2"></script>
+  <script src="games/defense.js?v=2"></script>
+  <script src="games/puzzle.js?v=2"></script>
+  <script src="games/arcade.js?v=2"></script>
   <script>window.openPark()</script>
 </body>
 </html>

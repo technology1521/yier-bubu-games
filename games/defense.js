@@ -60,17 +60,67 @@
     oval(c,x-r*.42,y-r*.36,r*.25,r*.14,paper,null,0,-.51);
     disk(c,x+r*.35,y+r*.44,r*.1,'#d87539');
   }
-  function hive(c,x,y,s) {
+  // Projectile silhouettes also distinguish the attacks when playing without sound.
+  function projectile(c,s,orchard) {
     c.save();
-    c.translate(x,y);
-    c.scale(s/48,s/48);
-    for (let i = 0; i < 4; i++) {
-      const w = [25,36,42,40][i];
-      box(c,-w/2,-19+9*i,w,13,7,i%2 ? honey : '#ffe58b',ink,2.5);
+    c.translate(s.x,s.y);
+    if (!orchard) c.rotate(Math.atan2(s.target.y-s.y,s.target.x-s.x));
+    if (orchard && s.kind===0) {
+      line(c,[[0,3],[0,17]],'#fffaaca0',6);
+      line(c,[[0,-5],[1,-11]],ink,2);
+      oval(c,4,-9,4,2,'#76c859',ink,1,-.4);
+      for (const side of [-1,1]) oval(c,side*3,0,5.7,7.5,'#fc5863',ink,1.5,side*.18);
+      oval(c,-3,-3,2,1,paper);
+    } else if (orchard) {
+      oval(c,3,-7,6,2.8,'#94dc69',ink,1.4,-.4);
+      for (const [x,y] of [[-4,-3],[4,-3],[0,4]]) {
+        disk(c,x,y,4.8,'#995dca',ink,1.5);
+        disk(c,x-1.4,y-1.4,1.4,paper);
+      }
+    } else if (s.kind===0) {
+      for(const a of [-.55,0,.55]) oval(c,-8,4*a,5,1.9,'#72c84d','#498640',1,-a);
+      c.beginPath();
+      c.moveTo(10,0);
+      c.quadraticCurveTo(-8,-11,-7,0);
+      c.quadraticCurveTo(-8,11,10,0);
+      fill(c,'#ff8c30',ink,1.5);
+      line(c,[[-4,-2],[0,-1]],'#ffe7a1',1.8);
+    } else if (s.kind===1) {
+      oval(c,0,0,10,7,s.stun?'#ffdc64':'#e7b56d',ink,1.7,-.45);
+      for(const [x,y] of [[-5,2],[2,-3],[4,2]]) disk(c,x,y,1.2,'#ac6836');
+      oval(c,-4,-2,2.6,1.3,paper,null,0,-.45);
+    } else {
+      line(c,[[-6,-2],[-12,-2],[-13,-5]],'#429158',3);
+      c.beginPath();
+      c.moveTo(-7,-5);
+      c.bezierCurveTo(1,-9,4,2,12,2);
+      c.bezierCurveTo(6,9,-11,8,-7,-5);
+      fill(c,'#ff4b3c',ink,1.6);
+      line(c,[[-4,-2],[0,-1]],paper,1.6);
     }
-    disk(c,0,10,6,ink);
-    flower(c,12,-13,4,paper);
     c.restore();
+  }
+  function ailment(c,e,t,orchard) {
+    const {x,y}=e, r=[16,13,21,28][e.form];
+    if (e.slow>0 && orchard) {
+      for (const side of [-1,1]) {
+        oval(c,x,y+4,r+4,r*.29,'#0000','#45885a',3,side*.23);
+        oval(c,x+side*r,y+7,6,3.3,'#b0e971','#45885a',1.4,-side*.58);
+      }
+    }
+    if (e.stun>0) {
+      for (let i=0;i<3;i++) {
+        const a=t*8+i*tau/3;
+        disk(c,x+Math.sin(a)*16,y-r-15+Math.cos(a)*4,3.6,'#ffed65',ink,1.3);
+      }
+    }
+    if (e.burn>0) {
+      for(const dx of [-9,0,9]) {
+        const h=11+3*Math.sin(t*17+dx);
+        oval(c,x+dx,y+r-3,5,h*.65,'#fa582a','#d2581c',1,-.23);
+        oval(c,x+dx,y+r,3,h*.38,'#ffe567');
+      }
+    }
   }
   function bug(c, e, t) {
     const r = [16,13,21,28][e.form], slow = e.slow > 0;
@@ -226,11 +276,15 @@
   }
   function makeGame(api, orchard) {
     const cards = [
-      {name:'连发',title:'一二 · 连发',cost:35,range:127,delay:.46,damage:10,bg:'#ffe5df',edge:'#d96f63'},
-      {name:'减速',title:'布布 · 减速',cost:45,range:119,delay:.98,damage:12,bg:'#d2f5ea',edge:'#359e91'},
+      {name:orchard?'苹果一二':'萝卜一二',skill:orchard?'双重穿透':'速射连发',
+        tip:orchard?'穿透同路两只虫':'每四次攻击连射三发',
+        cost:35,range:127,delay:.46,damage:10,bg:'#ffe5df',edge:'#d96f63'},
+      {name:orchard?'葡萄布布':'土豆布布',skill:orchard?'藤蔓缠绕':'减速震晕',
+        tip:orchard?'藤蔓缠绕并减速':'范围减速，第三击震晕',
+        cost:45,range:119,delay:.98,damage:12,bg:orchard?'#eadcf9':'#f9ead0',edge:orchard?'#9964ac':'#b5763c'},
       orchard
-        ? {name:'产蜜',title:'蜂巢 · 产蜜',cost:40,delay:6,bg:'#fff0b7',edge:'#bb843c'}
-        : {name:'爆破',title:'橘子 · 爆破',cost:60,range:133,delay:1.33,damage:25,bg:'#fff0b7',edge:'#bb843c'}
+        ? {name:'蜜蜂布布',skill:'产蜜治疗',tip:'产蜜并治疗伙伴',cost:40,delay:6,bg:'#fff0b7',edge:'#bb843c'}
+        : {name:'辣椒一二',skill:'爆破灼烧',tip:'范围爆破并灼烧',cost:60,range:133,delay:1.33,damage:25,bg:'#ffdece',edge:'#bd5244'}
     ];
     const pads = orchard ? rows.flatMap(y=>lanes.map((x,lane)=>({ x,y,lane }))) : paths.map(point);
     const levels = orchard
@@ -246,7 +300,7 @@
     let soundAfter=0, storm=0;
     function place(pad,kind) {
       return pad.unit={
-        kind, level:1, paid:cards[kind].cost, hp:kind===2?220:125,
+        kind, level:1, volleys:0, paid:cards[kind].cost, hp:kind===2?220:125,
         max:kind===2?220:125, wait:kind===2 && orchard ? 5 : 0, fire:0, flash:0
       };
     }
@@ -290,7 +344,7 @@
       const hp = Math.round(base * [1,.77,1.7,4.1][form]);
       const velocity = (orchard?29+wave*2.3:73+wave*5) * [1,1.45,.8,.72][form];
       const pos = orchard ? {x:lanes[lane],y:74} : roadAt(0);
-      enemies.push({...pos,lane,form,hp,max:hp,velocity,d:0,flash:0,slow:0,phase:next*8,bite:.3});
+      enemies.push({...pos,lane,form,hp,max:hp,velocity,d:0,flash:0,slow:0,stun:0,burn:0,phase:next*8,bite:.3});
     }
     function hit(e,amount) {
       if (e.hp<=0) return;
@@ -310,7 +364,16 @@
     function walk(e,dt) {
       e.slow=Math.max(0,e.slow-dt);
       e.flash-=dt;
-      if (e.hp<=0 || storm>0) return;
+      if (e.burn>0) {
+        e.burn=Math.max(0,e.burn-dt);
+        e.burnWait-=dt;
+        if (e.burnWait<=.00001) {
+          hit(e,e.burnPower);
+          e.burnWait+=.5;
+        }
+      }
+      e.stun=Math.max(0,e.stun-dt);
+      if (e.hp<=0 || storm>0 || e.stun>0) return;
       if (orchard) {
         const block=pads.find(p=>p.unit && p.lane===e.lane && p.y-e.y<=34 && p.y-e.y>0);
         if (block) {
@@ -354,7 +417,14 @@
         cash+=n;
         u.wait=config.delay;
         u.fire=.25;
-        burst(p,honey,'+'+n);
+        burst(p,honey,'蜜 +'+n);
+        for (const ally of pads) {
+          const a=ally.unit;
+          if (!a || a===u || a.hp>=a.max) continue;
+          const healed=Math.min(a.max-a.hp,12+6*u.level);
+          a.hp+=healed;
+          effects.push({x:ally.x,y:ally.y,ring:32,life:.62,color:'#41be7b',heal:true,word:'+'+healed});
+        }
         return;
       }
       let target=null;
@@ -364,14 +434,42 @@
       }
       if (!target) return;
       const mult=[1,1.85,3.15][u.level-1];
-      shots.push({x:p.x,y:p.y-10,kind:u.kind,target,damage:Math.round(config.damage*mult),level:u.level});
-      u.fire=.19;
+      u.volleys++;
+      const rapid=!orchard && u.kind===0 && u.volleys%4===0;
+      const stun=!orchard && u.kind===1 && u.volleys%3===0;
+      if (rapid) burst(p,'#ffb643','三连发');
+      for (let i=0;i<(rapid?3:1);i++) {
+        shots.push({x:p.x,y:p.y-10,kind:u.kind,target,damage:Math.round(config.damage*mult),
+          level:u.level,delay:i*.10,stun,source:p,range:orchard?0:reach(u),hits:0});
+      }
+      u.fire=rapid?.34:.19;
       u.wait=config.delay;
     }
     function shoot(s,dt) {
-      const {target:e,kind,damage,level}=s;
-      if (e.hp<=0) return false;
-      const d=dist(s,e);
+      const {kind,damage,level}=s;
+      if (s.delay>0 && (s.delay-=dt)>0) return true;
+      if (orchard && kind===0) {
+        // Sweeping each travelled segment catches even two overlapping targets.
+        const y0=s.y;
+        s.y-=dt*562;
+        for (const e of enemies) {
+          if (e.hp<=0 || e.lane!==s.source.lane || e===s.first || e.y>y0+12 || e.y<s.y-12) continue;
+          hit(e,s.hits===0?damage:Math.round(damage*.7));
+          if (++s.hits===2) {
+            burst(e,'#ff8382','穿透');
+            return false;
+          }
+          s.first=e;
+        }
+        return s.y>59;
+      }
+      if (s.target.hp<=0) {
+        if (orchard || kind!==0) return false;
+        const next=enemies.find(e=>e.hp>0 && dist(e,s.source)<s.range);
+        if (!next) return false;
+        s.target=next;
+      }
+      const e=s.target, d=dist(s,e);
       const step=dt*(kind===2?322:562);
       if (d>step+5) {
         s.x+=(e.x-s.x)*step/d;
@@ -382,12 +480,19 @@
       else {
         const r=kind===1 ? 53 : 61;
         for (const other of enemies) {
-          if (dist(other,e)<=r) {
-            if (kind===1) other.slow=1.35+.35*level;
-            hit(other,damage);
+          if (other.hp<=0 || dist(other,e)>r) continue;
+          if (kind===1) {
+            other.slow=1.35+.35*level;
+            if (s.stun) other.stun=.8;
+          } else {
+            if (!other.burn) other.burnWait=.5;
+            other.burn=2;
+            other.burnPower=Math.max(other.burnPower||0,3+level);
           }
+          hit(other,damage);
         }
-        effects.push({x:e.x,y:e.y,ring:r,life:.62,color:kind===1?'#90ecff':'#ff9b34'});
+        const color=kind===2?'#ff672f':orchard?'#529957':s.stun?'#ffdb4d':'#cb9958';
+        effects.push({x:e.x,y:e.y,ring:r,life:.62,color,word:s.stun?'震晕':''});
       }
       return false;
     }
@@ -483,7 +588,7 @@
         hintTime=0;
       } else {
         card=i;
-        tell(cards[i].title+'，点 ＋ 放置',2.4);
+        tell(cards[i].name+' · '+cards[i].tip,2.4);
         api.sound('tap');
       }
     }
@@ -541,14 +646,9 @@
       hud();
     }
     function icon(c,kind,x,y,size,pose='idle') {
-      if (kind===2) {
-        if (orchard) hive(c,x,y,size);
-        else fruit(c,x,y+2,size*.38);
-      } else {
-        c.save();
-        api.pet(c,kind===0?'peach':'mint',x,y,size,pose,t);
-        c.restore();
-      }
+      c.save();
+      api.pet(c,['peach','mint','extra'][kind],x,y,size,pose,t);
+      c.restore();
     }
     function drawUnit(c,p) {
       const u=p.unit;
@@ -566,7 +666,7 @@
       oval(c,p.x,p.y+16,26,11,'#755a3c4d');
       oval(c,p.x,p.y+11,25,11,cards[u.kind].edge,ink,2.5);
       oval(c,p.x,p.y+7,25,10,cards[u.kind].bg,ink,2);
-      icon(c,u.kind,p.x,p.y-6-(u.fire>0?4:0),u.fire>0?54:50,
+      icon(c,u.kind,p.x,p.y-5-(u.fire>0?2:0),u.fire>0?62:58,
         u.flash>0?'hurt':u.fire>0?'attack':rest>0?'happy':'idle');
       if (u.level>1) {
         disk(c,p.x+19,p.y+9,10,honey,ink,2);
@@ -575,19 +675,20 @@
       if (orchard && u.hp<u.max) health(c,p.x,p.y+24,39,u.hp/u.max,'#66e69a');
     }
     function drawEffects(c) {
-      for (const s of shots) {
-        if (s.kind===2) fruit(c,s.x,s.y,9);
-        else {
-          disk(c,s.x,s.y,s.kind===1?7:5,s.kind===1?'#70ddea':'#ff7581',paper,2);
-          disk(c,s.x-1,s.y-1,1.5,paper);
-        }
-      }
+      for (const s of shots) if (s.delay<=0) projectile(c,s,orchard);
       for (const fx of effects) {
         const f=1-fx.life/.62;
         c.save();
         c.globalAlpha=1-f*f;
         if (fx.ring) {
           disk(c,fx.x,fx.y,fx.ring*Math.sqrt(f),'#ffffff44',fx.color,3);
+          if (fx.heal) {
+            for (const dx of [-23,23]) {
+              const x=fx.x+dx,y=fx.y+7-32*f;
+              line(c,[[x-5,y],[x+5,y]],'#168952',4);
+              line(c,[[x,y-5],[x,y+5]],'#168952',4);
+            }
+          }
         } else {
           for (let i=0;i<7;i++) {
             const a=i*tau/7;
@@ -615,7 +716,7 @@
       box(c,10,6,460,43,18,paper,ink,2.4);
       let msg;
       if (hintTime>0) msg=hint;
-      else if (selected) msg=cards[selected.unit.kind].title+' '+selected.unit.level+' 级'+(orchard?'  耐久 '+selected.unit.hp:'  圈内自动攻击');
+      else if (selected) msg=cards[selected.unit.kind].name+' '+selected.unit.level+' 级'+(orchard?'  耐久 '+selected.unit.hp:' · '+cards[selected.unit.kind].skill);
       else if (rest>0) msg='第 '+(wave+1)+' 波将在 '+Math.ceil(rest)+' 秒后到来';
       else if (!playing) msg=orchard?'点 ＋ 布阵，守住下方栅栏':'点 ＋ 建塔，守住野餐篮';
       else msg='第 '+(wave+1)+' 波   ·   剩余 '+(waves[wave].length-next+enemies.length)+' 只小虫';
@@ -658,10 +759,11 @@
           label(c,[u.level===3?'已满级':'−'+cost,'+'+Math.floor(u.paid*.75),'取消选择'][i],
             cx,y+62,17,i===0 && cash<cost?'#b85149':ink);
         } else {
-          icon(c,i,cx,y+28,45,active?'happy':'idle');
-          label(c,a.name,cx-23,y+67,16);
-          disk(c,cx+5,y+67,6,honey,'#c47b39',1.5);
-          label(c,a.cost,cx+26,y+67,17,cash<a.cost?'#bd5256':ink);
+          icon(c,i,x+35,y+26,50,active?'happy':'idle');
+          disk(c,x+66,y+24,5.8,honey,'#bc763c',1.4);
+          label(c,a.cost,x+87,y+24,17,cash<a.cost?'#b43e35':ink);
+          label(c,a.name,cx,y+57,15);
+          label(c,a.skill,cx,y+76,15,'#6b4d41');
         }
       }
     }
@@ -697,7 +799,10 @@
         disk(c,selected.x,selected.y,reach(selected.unit),'#fff7c148',paper,2);
       }
       for (const p of pads) drawUnit(c,p);
-      for (const e of enemies) if (e.hp>0) bug(c,e,t);
+      for (const e of enemies) if (e.hp>0) {
+        bug(c,e,t);
+        ailment(c,e,t,orchard);
+      }
       drawEffects(c);
       ribbon(c);
       toolbar(c);

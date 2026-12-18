@@ -6,12 +6,18 @@
 
 [![游戏大厅与十款小游戏](preview.jpg)](https://technology1521.github.io/yier-bubu-games/)
 
+## 22 位装扮伙伴
+
+点大厅里的「角色图鉴」可以翻看全部角色，查看招式和触发条件，也可以直接进入对应游戏。对局中点顶部的角色头像即可暂停查看本局技能。
+
+[![角色图鉴](roles.jpg)](https://technology1521.github.io/yier-bubu-games/#picnic)
+
 ## 选一款开玩
 
 游戏 | 玩法 | 小技巧
 --- | --- | ---
 [野餐保卫战](https://technology1521.github.io/yier-bubu-games/#picnic) | 蜿蜒路线塔防，击退五波小虫 | 在弯道搭配一二连发和布布减速，点已放置的伙伴可以升级
-[果园守卫队](https://technology1521.github.io/yier-bubu-games/#orchard) | 四条果道分路防守 | 用蜂巢产蜜，等阵雨蓄满时冰冻全场
+[果园守卫队](https://technology1521.github.io/yier-bubu-games/#orchard) | 四条果道分路防守 | 用蜜蜂布布产蜜和治疗，等阵雨蓄满时冰冻全场
 [星星大作战](https://technology1521.github.io/yier-bubu-games/#meadow) | 自动攻击，坚持 60 秒 | 拖动或按方向键走位，升级时点技能或按 1、2、3
 [水果碰碰乐](https://technology1521.github.io/yier-bubu-games/#blend) | 合并相同水果，合出西瓜 | 拖动瞄准，松手投放，别让果篮溢出
 [糖果消消乐](https://technology1521.github.io/yier-bubu-games/#candy) | 24 步挑战 1450 分 | 滑动交换相邻糖果，善用四连和五连
@@ -32,6 +38,7 @@
 项目使用原生 JavaScript、Canvas 和 SVG，无需构建。网站由 GitHub Pages 从 `main` 分支根目录发布。自行部署到 Linux 时，复制 HTML、CSS、JS、`art/`、`games/` 和预览图到静态站点目录即可。
 
 - `park.js` 负责游戏大厅、触控和键盘输入、角色动画、音效及本地记录。
+- `roles.js` 列出每款游戏的角色、造型和技能说明。角色图存放在 `art/roles/`。
 - `games/defense.js`、`games/arcade.js`、`games/puzzle.js` 分别实现策略、动作和益智玩法。
 - `covers.js` 和 `scenes.js` 绘制游戏封面和推荐场景。
 - 新增游戏时在 `park.js` 的目录中填入游戏信息，通过 `window.register(id, factory)` 注册。画布使用 480 × 640 逻辑坐标，每帧调用 `update(dt)` 和 `draw(ctx)`，时间单位为秒。

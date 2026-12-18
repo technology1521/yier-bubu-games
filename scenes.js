@@ -36,7 +36,7 @@ window.parkScene=(id,phone)=>{
       <ellipse cx="815" cy="265" rx="269" ry="40" fill="#6ca848" opacity=".35"/>
       <path d="M635 201L979 196 1112 285Q1118 293 1105 293L517 302Q507 301 514 294Z" fill="url(#hcheck)" stroke="#fffcda" stroke-width="6"/>
       <ellipse cx="815" cy="250" rx="172" ry="21" fill="#c85943" opacity=".2"/>
-      ${night?pic('yier-jump-open',615,47,194,196,-13)+pic('bubu-jump-open',816,41,190,190,14,'later'):fruit?pic('cookie',625,38,341,224,0):pic('bubu-seated-open',788,53,210,205,8,'later')+pic('yier-jump-open',617,39,211,218,-9)}
+      ${night?pic('roles/star',603,13,224,237,-9)+pic('roles/moon',804,19,216,225,8,'later'):fruit?pic('roles/berry',604,23,223,235,-9)+pic('roles/lemon',797,32,215,225,9,'later'):pic('roles/potato',795,18,222,245,6,'later')+pic('roles/carrot',606,11,230,250,-7)}
       ${night?use('star',587,219,2.4,-13):fruit?use('berry',613,211,2.8,-20):use('basket',611,217,.93,-6)}
       ${use('berry',727,272,.78,28)}${use('berry',961,264,.94,-28)}
       <g class="float"><path d="M815 51C774 24 818 5 822 28C843 6 868 39 815 51" fill="#ff7584" stroke="#fff" stroke-width="4"/></g>
