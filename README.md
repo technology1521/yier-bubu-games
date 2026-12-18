@@ -6,7 +6,22 @@
 
 [![一二布布游乐园大厅](preview.jpg)](https://technology1521.github.io/yier-bubu-games/)
 
-## 邀请好友下五子棋
+## 30 款游戏，3,400 关
+
+[野餐保卫战](https://technology1521.github.io/yier-bubu-games/#picnic) 和 [果园守卫队](https://technology1521.github.io/yier-bubu-games/#orchard) 各有 12 章，每章 25 关。野餐路线、可建造位置、果道来敌顺序、波次和首领组合随关卡变化。金花位能加快伙伴攻击。其他 28 款游戏各有 100 关，按游戏改变棋局、地图、目标、订单和操作节奏。
+
+点「选关」可查看进度、重玩已过的关卡。单人胜利解锁下一关，重新打开时会继续挑战最远已解锁的关卡。进度保存在当前浏览器。旧版「已过关」表示赢过这款游戏，改版后的关卡从第 1 关开始记录。
+
+## 邀请好友
+
+每款游戏都能点「邀请好友」生成专属链接。除五子棋外，双方挑战同一关，各自操作自己的画面。双方点准备，倒计时 3 秒后开局，顶部可看对方进度。
+
+- **竞速**。点灯、拼图、推箱子等 13 款游戏先过关的一方获胜，以房主收到的结果为准。双方都失败时比较分数。
+- **比拼**。塔防、篮球、射箭等 16 款游戏优先比较是否过关，再比较分数。都过关且同分时，用时更短的一方获胜。
+
+好友竞赛可体验房主选择的关卡。完成关卡计入「已过关」，个人选关进度由单人模式解锁。联机中断后重新连接，竞赛会重新准备，五子棋保留棋局。
+
+### 森林五子棋
 
 打开[森林五子棋](https://technology1521.github.io/yier-bubu-games/#chess)，点击棋盘上方的「邀请好友」，等房间建好后复制链接，发给一位好友。手机浏览器支持系统分享时也可直接分享。请保持房间打开，第一位打开链接并成功连接的好友将坐到白方。每间房限两人，首局房主执黑先手。双方都点「再来一局」后交换先后手。好友局没有提示或悔棋，获胜计入个人通关记录。
 
@@ -55,16 +70,16 @@
 
 游戏 | 玩法 | 小技巧
 --- | --- | ---
-[野餐保卫战](https://technology1521.github.io/yier-bubu-games/#picnic) | 蜿蜒路线塔防，击退五波小虫 | 在弯道搭配一二连发和布布减速，点已放置的伙伴可以升级
+[野餐保卫战](https://technology1521.github.io/yier-bubu-games/#picnic) | 蜿蜒路线塔防，每关 4–8 波 | 在弯道搭配一二连发和布布减速，点已放置的伙伴可以升级
 [果园守卫队](https://technology1521.github.io/yier-bubu-games/#orchard) | 四条果道分路防守 | 用蜜蜂布布产蜜和治疗，等阵雨蓄满时冰冻全场
-[星星大作战](https://technology1521.github.io/yier-bubu-games/#meadow) | 自动攻击，坚持 60 秒 | 拖动或按方向键走位，升级时点技能或按 1、2、3
-[水果碰碰乐](https://technology1521.github.io/yier-bubu-games/#blend) | 合并相同水果，合出西瓜 | 拖动瞄准，松手投放，别让果篮溢出
-[糖果消消乐](https://technology1521.github.io/yier-bubu-games/#candy) | 24 步挑战 1450 分 | 滑动交换相邻糖果，善用四连和五连
-[云朵跑酷](https://technology1521.github.io/yier-bubu-games/#dash) | 越过障碍，跑完 600 米 | 点击或按空格跳跃，空中还能再跳一次
+[星星大作战](https://technology1521.github.io/yier-bubu-games/#meadow) | 自动攻击，限时生存 | 拖动或按方向键走位，升级时点技能或按 1、2、3
+[水果碰碰乐](https://technology1521.github.io/yier-bubu-games/#blend) | 合成目标水果 | 拖动瞄准，松手投放，别让果篮溢出
+[糖果消消乐](https://technology1521.github.io/yier-bubu-games/#candy) | 限定步数挑战目标分数 | 滑动交换相邻糖果，善用四连和五连
+[云朵跑酷](https://technology1521.github.io/yier-bubu-games/#dash) | 越过障碍，跑到终点 | 点击或按空格跳跃，空中还能再跳一次
 [泡泡射手](https://technology1521.github.io/yier-bubu-games/#bubble) | 三个同色泡泡相连消除 | 拖动瞄准、松开发射，点右下角换色
-[甜点翻翻乐](https://technology1521.github.io/yier-bubu-games/#pair) | 记忆配对，连闯三关 | 先记位置，每找出一对多两秒
-[贪吃小队](https://technology1521.github.io/yier-bubu-games/#snake) | 绕过自己的尾巴，吃满 18 个点心 | 滑动、方向键或点击画面下方的按钮转弯
-[松饼叠叠高](https://technology1521.github.io/yier-bubu-games/#stack) | 卡准节奏叠满 20 层 | 连续三次完美对齐可以加宽松饼
+[甜点翻翻乐](https://technology1521.github.io/yier-bubu-games/#pair) | 记忆配对，每关 4–10 对 | 先记位置，优先翻出记住的牌
+[贪吃小队](https://technology1521.github.io/yier-bubu-games/#snake) | 绕过障碍，吃够点心 | 滑动、方向键或点击画面下方的按钮转弯
+[松饼叠叠高](https://technology1521.github.io/yier-bubu-games/#stack) | 卡准节奏叠到指定高度 | 连续三次完美对齐可以加宽松饼
 
 ![十款游戏的手机对局画面](games.jpg)
 
@@ -85,7 +100,8 @@
 项目使用原生 JavaScript、Canvas 和 SVG，无需构建。网站由 GitHub Pages 从 `main` 分支根目录发布。自行部署到 Linux 时，复制 HTML、CSS、JS、`art/`、`games/`、`vendor/` 和预览图到静态站点目录，建议启用 HTTPS。
 
 - `park.js` 负责游戏大厅、触控和键盘输入、角色动画、音效及本地记录。
-- `duel.js` 负责五子棋好友房连接、落子校验、对局同步和再战。
+- `duel.js` 负责好友房连接、落子校验、对局同步、竞赛结果和再战。
+- `campaign.js` 负责关卡数量、选关、进度和按关卡固定的随机序列。各游戏使用 `api.level`、`api.random()` 和 `api.face()` 生成关卡并绘制角色头像。
 - `clears.js` 管理通关记录、跨标签页同步和过关人数。自建站启用共享统计时，请将 `published` 改为自己的域名和路径，同时设置独立的 `namespace`。
 - `roles.js` 列出首批游戏的角色、造型和技能说明。角色图存放在 `art/roles/`。
 - `games/defense.js`、`games/arcade.js`、`games/puzzle.js` 分别实现首批的策略、动作和益智玩法。第二批游戏和角色说明见 `games/motion.js`、`games/brain.js` 和 `games/field.js`。

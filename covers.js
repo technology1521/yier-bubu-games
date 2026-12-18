@@ -312,7 +312,8 @@
         front=repeat(6,i=>star(i<3?35+18*(i%2):261+22*(i%2),92+i%3*44,.35+i%2*.2));break;
       case 'chess':
         back+=fieldBg()+box(12,18,297,163,8,'@cream')+repeat(12,i=>line('M'+(21+i*25)+' 23v157','#b5783788',2))+repeat(7,i=>line('M15 '+(26+i*24)+'h292','#b5783788',2));
-        front=repeat(5,i=>piece(i*64+31,180-i%2*15,0,i%2?'@cream':'#434053'));break;
+          front=repeat(5,i=>g(i*64+31,180-i%2*15,1,0,piece(0,0,0,i%2?'@cream':'#434053')+
+            '<svg x="-26" y="-22" width="52" height="45" viewBox="0 0 180 154" overflow="hidden"><image width="180" height="224" href="art/'+(i%2?'bubu':'yier')+'-standing-open.webp"/></svg>'));break;
       case 'mine':
         back+=cloud(40,42)+ocean+path('M-4 148Q75 115 124 152T330 122V215H-4Z','@cream');
         front=star(44,154,1.14,-22,'@orange')+g(254,179,1,5,repeat(7,i=>g(0,0,1,i*22-66,oval(0,-30,16,37,'@pink')))+dot(0,-20,14,'#fff'));break;

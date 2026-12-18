@@ -41,7 +41,7 @@
 
   // Only the host accepts moves and advances the round. A reconnecting guest
   // receives a full, validated snapshot rather than retrying a stale move.
-  function create(room, host, onChange) {
+  function create(room, host, onChange, challenge=null) {
     const key = 'yibu.duel.' + (host ? 'host.' : 'guest.') + room;
     let saved;
     try { saved = JSON.parse(sessionStorage.getItem(key)); } catch {}
@@ -52,10 +52,47 @@
     let result = outcome(moves), ready = [false, false];
     let peer, channel, retry, deadline, heartbeat, lastSeen, closed = false, stopped = false;
     let connected = false, listening = false, pending = false, message = '', failures = 0;
-    const address = 'yibu-chess-' + room;
+    const address = challenge ? 'yibu-'+challenge.id+'-'+challenge.level+'-'+room : 'yibu-chess-' + room;
     const local = host ? 0 : 1;
+    let running=false, reports=[null,null], rival='', lastUpdate=0;
+    const validReport = row => row && typeof row.clear==='boolean' && typeof row.giveUp==='boolean' &&
+      Number.isSafeInteger(row.score) && row.score>=0 && Number.isSafeInteger(row.ms) && row.ms>=0;
+    function verdict(rows) {
+      const [a,b]=rows;
+      if(a?.giveUp || b?.giveUp)return a?.giveUp ? 2 : 1;
+      if(challenge.speed && (a?.clear || b?.clear))return a?.clear ? 1 : 2;
+      if(!a || !b)return 0;
+      const diff=Number(a.clear)-Number(b.clear) || a.score-b.score || (a.clear ? b.ms-a.ms : 0);
+      return diff>0 ? 1 : diff<0 ? 2 : 3;
+    }
+    function resetRace(start) {
+      running=start;
+      reports=[null,null];ready=[false,false];result=0;rival='';lastUpdate=0;
+    }
+    function record(index, row) {
+      if(!running||result||reports[index]||!validReport(row))return;
+      reports[index]={clear:row.clear,score:row.score,ms:row.ms,giveUp:row.giveUp};
+      result=verdict(reports);
+      snapshot();
+    }
     const game = {
       host, room, play, rematch, close, retry: start,
+      challenge,
+      get running(){return running},
+      get rival(){return rival},
+      get mine(){return reports[local]},
+      get theirs(){return reports[1-local]},
+      get won(){return result===local+1},
+      submit(row){
+        if(!challenge||!connected||!running||result||reports[local]||!validReport(row))return;
+        if(host)record(0,row);
+        else send({kind:'finish',round,row});
+      },
+      progress(label){
+        if(!challenge||!connected||!running||result||reports[local]||Date.now()-lastUpdate<800)return;
+        lastUpdate=Date.now();
+        send({kind:'progress',round,label:String(label).slice(0,32)});
+      },
       get moves() { return moves; },
       get round() { return round; },
       get color() { return (round + local - 1) % 2 + 1; },
@@ -82,7 +119,7 @@
     }
     function snapshot() {
       save();
-      send({ kind:'state', moves, round, ready });
+      send({ kind:'state', moves, round, ready, running, reports });
       onChange(game);
     }
     function accept(pos, color) {
@@ -100,18 +137,19 @@
       else pending = send({ kind:'move', pos, round, step:moves.length });
     }
     function vote(index) {
-      if (!result || !connected) return;
+      if ((!result && (!challenge || running)) || !connected) return;
       ready[index] = true;
       if (ready.every(Boolean)) {
-        round++;
+        if(result)round++;
         moves = [];
         ready = [false, false];
         result = 0;
+        if(challenge)resetRace(true);
       }
       snapshot();
     }
     function rematch() {
-      if (!result || !connected || game.waiting) return;
+      if ((!result && (!challenge || running)) || !connected || game.waiting) return;
       if (host) vote(0);
       else send({ kind:'again', round });
     }
@@ -120,22 +158,35 @@
       lastSeen = Date.now();
       if (data.kind === 'ping') { send({kind:'pong'}); return; }
       if (data.kind === 'bye') { stop(host ? '好友已退出，请重新发起邀请。' : '房主已离开，房间已关闭。'); return; }
+      if (challenge && data.kind==='progress' && data.round===round && running && !result &&
+          typeof data.label==='string' && data.label.length<=32) {
+        rival=data.label;
+        onChange(game);
+        return;
+      }
       if (host) {
         if (data.round !== round) return;
         if (data.kind === 'again') vote(1);
-        if (data.kind === 'move' && data.step === moves.length) accept(data.pos, 3-game.color);
+        if (challenge && data.kind==='finish') record(1,data.row);
+        if (!challenge && data.kind === 'move' && data.step === moves.length) accept(data.pos, 3-game.color);
         return;
       }
       if (data.kind === 'full') { stop('房间已满，请让好友重新邀请。'); return; }
       if (data.kind !== 'state' || !Number.isSafeInteger(data.round) || data.round < round ||
         !Array.isArray(data.ready) || data.ready.length !== 2 ||
         !data.ready.every(v => typeof v === 'boolean')) return;
-      const verdict = outcome(data.moves);
-      if (verdict < 0 || (data.round === round && moves.some((v,i) => data.moves[i] !== v))) return;
+      const chessResult = outcome(data.moves);
+      if (chessResult < 0 || (data.round === round && moves.some((v,i) => data.moves[i] !== v))) return;
+      if(challenge){
+        if(typeof data.running!=='boolean'||!Array.isArray(data.reports)||data.reports.length!==2||
+          !data.reports.every(row=>row===null||validReport(row)))return;
+        if(data.round!==round || !data.running)resetRace(data.running);
+        reports=data.reports;running=data.running;
+      }
       round = data.round;
       ready = data.ready;
       moves = data.moves;
-      result = verdict;
+      result = challenge ? verdict(reports) : chessResult;
       pending = false;
       connected = true;
       failures = 0;
@@ -154,6 +205,7 @@
       if (old && old !== link) old.close();
       lastSeen = Date.now();
       if (host) {
+        if(challenge && !result)resetRace(false);
         opponent = guestSeat;
         connected = true;
         failures = 0;

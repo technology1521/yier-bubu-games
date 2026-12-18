@@ -4,6 +4,7 @@
 
 用途 | 文件 | 素材来源
 --- | --- | ---
+棋子、卡牌和关卡中的角色头像 | yier-standing-open、bubu-standing-open | 从已有立绘裁取头部，按棋盘和道具大小缩放
 大厅和对局 | yier 和 bubu 的 standing、jump、seated 系列 | 角色立绘与表情姿态图
 封面、推荐和暂停 | kiss、back、cookie、rest | 双人动作组图
 开心动作 | yier-happy、bubu-happy | G041、G043

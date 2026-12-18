@@ -2,16 +2,16 @@
   'use strict';
   const $=s=>document.querySelector(s);
   const catalog=[
-    ['picnic','野餐保卫战','策略','路线塔防','选择伙伴，点空位布阵。守住野餐篮，击退 5 波小虫！','点伙伴可升级或回收，右下角开战或加速'],
+    ['picnic','野餐保卫战','策略','路线塔防','选择伙伴，点空位布阵。击退所有波次，守住野餐篮！','点伙伴可升级或回收，右下角开战或加速'],
     ['orchard','果园守卫队','策略','分路防守','守住四条果道，搭配穿透、缠绕和产蜜治疗。阵雨蓄满后可冰冻全场。','拖动卡片布阵，别让小虫冲过果园底线'],
-    ['meadow','星星大作战','动作','生存割草','拖动或用方向键走位，一二会自动出击。收集星星升级，生存 60 秒！','拖动走位，升级时点选技能或按 1、2、3'],
-    ['blend','水果碰碰乐','益智','水果合成','拖动瞄准，松手投放。同种水果碰撞会合成，试试合出大西瓜！','别堆过虚线，可用左右键调整、空格投放'],
-    ['candy','糖果消消乐','益智','连锁三消','滑动或依次点选相邻糖果，连成三个就能消除。24 步内拿到 1450 分！','交换相邻糖果，试试连续消除'],
-    ['dash','云朵跑酷','动作','跳跃闯关','点击或按空格跳过障碍，空中还能再跳一次。跑满 600 米过关！','点击跳跃，空中再点可以二段跳'],
+    ['meadow','星星大作战','动作','生存割草','拖动或用方向键走位，一二会自动出击。收集星星升级，坚持到倒计时结束！','拖动走位，升级时点选技能或按 1、2、3'],
+    ['blend','水果碰碰乐','益智','水果合成','拖动瞄准，松手投放。让相同水果相碰，合成右上方的目标水果！','别堆过虚线，可用左右键调整、空格投放'],
+    ['candy','糖果消消乐','益智','连锁三消','滑动或依次点选相邻糖果，连成三个就能消除。在限定步数内达到目标分数！','交换相邻糖果，试试连续消除'],
+    ['dash','云朵跑酷','动作','跳跃闯关','点击或按空格跳过障碍，空中还能再跳一次。跑到本关终点就过关！','点击跳跃，空中再点可以二段跳'],
     ['bubble','泡泡射手','休闲','瞄准消除','拖动瞄准，松手发射。三个同色泡泡相连就会消失，清空全场过关。','点右下角换色，也可以用左右键、空格和 X'],
-    ['pair','甜点翻翻乐','益智','记忆配对','记住甜点的位置，翻出相同的一对。每对加 2 秒，连闯三关！','点两张牌找相同的甜点，点击可跳过预览'],
-    ['snake','贪吃小队','动作','经典贪吃蛇','滑动或按方向键，带着布布吃满 18 份点心。避开墙壁和自己的尾巴！','滑动转弯，也可以点屏幕下方的方向键'],
-    ['stack','松饼叠叠高','休闲','节奏堆叠','看准时机点击落下松饼，叠到 20 层！连续三次完美对齐可以加宽松饼。','点击或按空格放下松饼']
+    ['pair','甜点翻翻乐','益智','记忆配对','记住甜点的位置，在时间用完前翻出所有相同的甜点。','点两张牌找相同的甜点，点击可跳过预览'],
+    ['snake','贪吃小队','动作','经典贪吃蛇','滑动或按方向键，带着布布吃够本关的点心。避开墙壁和自己的尾巴！','滑动转弯，也可以点屏幕下方的方向键'],
+    ['stack','松饼叠叠高','休闲','节奏堆叠','看准时机点击落下松饼，叠到目标层数！连续三次完美对齐可以加宽松饼。','点击或按空格放下松饼']
   ].map(([id,title,group,genre,help,hint])=>({id,title,group,genre,help,hint}));
   const byId=new Map(catalog.map(g=>[g.id,g]));
   const games=new Map();
@@ -27,6 +27,14 @@
     return pics.get(name);
   };
   const roles=window.parkRoles;
+  const campaign=window.ParkCampaign;
+  const heads=['yier-standing-open','bubu-standing-open'].map(getPic);
+  function face(c,side,x,y,size){
+    const im=heads[side?1:0];
+    if(!im.naturalWidth||!(size>0))return;
+    const h=side?149:151;
+    c.drawImage(im,0,0,im.naturalWidth,h,x-size/2,y-size*.43,size,size*.86);
+  }
   const recent = new Set();
   window.addParkGame=(id,title,group,genre,help,hint,autoIntro,skills)=>{
     if(byId.has(id)||skills.length!==2)throw new Error('游戏资料不完整 '+id);
@@ -125,7 +133,7 @@
   }
   const picks=[
     ['picnic','和一二布布一起，守住美味野餐篮！'],
-    ['meadow','躲开小怪，收集星星，坚持 60 秒！'],
+    ['meadow','躲开小怪，收集星星，坚持到最后！'],
     ['blend','碰一碰小水果，合成一颗大西瓜！']
   ];
   let slide=0,filter=new URLSearchParams(location.search).get('tab')==='new'?'上新':'全部',startX=null;
@@ -169,7 +177,9 @@
       card.className='card';
       card.innerHTML='<button class="launch" aria-label="玩'+title+'" data-id="'+id+'"><span aria-hidden="true" class="cover">'+
         window.coverArt(id)+'<span class="cleared" hidden>'+icon('check')+'已过关</span></span><span class="label"><b>'+title+'</b><small>'+
-        (id==='chess'?'人机 · 好友对战':Object.hasOwn(best,id)?'最高 '+best[id]+' 分':genre)+'</small><small class="players">'+icon('players')+'<span></span></small><i>'+icon('play')+'</i></span></button>'+
+        (Object.hasOwn(best,id)?'最高 '+best[id]+' 分':genre)+'</small><small class="levelMeta">'+icon('players')+
+        (id==='chess'?'对弈':campaign.speed(id)?'竞速':'比拼')+' · '+campaign.progress(id)+'/'+campaign.limit(id)+' 关</small>'+
+        '<small class="players">'+icon('players')+'<span></span></small><i>'+icon('play')+'</i></span></button>'+
         '<button class="like">'+icon('heart')+'</button>';
       card.querySelector('.launch').onclick=()=>launch(id);
       const heart=card.querySelector('.like');
@@ -193,37 +203,115 @@
   const canvas=$('canvas'), ctx=canvas.getContext('2d'), veil=$('.veil'), keys=new Set();
   let game=null,current=null,mode='lobby',last=0,pointer=null,scroll=0,raf=0;
   let duel=null, settled=0, finishTimer=0, solo=null;
+  let level=1, nextLevel=0, raceRound=0, raceStart=0, raceTimer=0;
+  function setLevel(n){
+    level=n;nextLevel=0;
+    $('#levelLabel').textContent='第 '+n+' / '+campaign.limit(current.id)+' 关';
+  }
+  function build(n,match=null){
+    const random=campaign.random(current.id,n);
+    return games.get(current.id)({keys,hud,sound,pet,end,face,level:n,random,duel:match});
+  }
   const duelPanel=$('#duelPanel');
   function duelControls(active){
-    const chess=current?.id==='chess';
-    $('#room').classList.toggle('soloChess',chess&&!active);
-    $('#inviteFriend').hidden=!chess||active;
+    const chess=current.id==='chess';
+    $('#gameMenu').hidden=active;
+    $('#raceBar').hidden=!active||chess;
+    $('#cancelDuel').textContent=chess?'返回人机对战':'返回单人闯关';
     for(const id of ['#pause','#retry','#inGameBook'])$(id).hidden=active;
     $('#hint').textContent=active?'好友对战 · 双方同意后可再来一局':current.hint;
-    canvas.setAttribute('aria-label',active?'森林五子棋好友对战，轮流点击交叉点落子':current.title+'。'+current.help);
+    canvas.setAttribute('aria-label',active&&chess?'森林五子棋好友对战，轮流点击交叉点落子':current.title+'。'+current.help);
   }
   function closeDuel(leaving=true){
     clearTimeout(finishTimer);
+    clearTimeout(raceTimer);
+    raceRound=0;
     duel?.close(leaving);
     duel=null;settled=0;
     duelPanel.hidden=true;
     $('#go').disabled=false;
+    $('#readyRace').hidden=true;
+  }
+  function renderRace(match){
+    const race=match.challenge;
+    $('#raceLabel').textContent='第 '+race.level+' 关 · '+(race.speed?'竞速':'比拼');
+    $('#forfeit').hidden=!match.running||!!match.result||!!match.mine;
+    $('#rivalStatus').textContent=match.theirs?'好友已完成':match.rival?'好友 · '+match.rival:'好友已连接';
+    if(!match.running){
+      mode='waiting';veil.hidden=true;duelPanel.hidden=false;
+      $('#duelTitle').textContent=current.title+' · 第 '+race.level+' 关';
+      $('#duelMessage').textContent=(race.speed?'先过关获胜，都失败则比分数。':'过关优先，再比分数，同分过关比用时。')+
+        (match.requested?'好友已准备好！':'双方准备后倒计时开局。');
+      $('#retryDuel').hidden=$('#inviteTools').hidden=true;
+      $('#readyRace').hidden=false;
+      $('#readyRace').disabled=match.waiting;
+      $('#readyRace').textContent=match.waiting?'等待好友准备…':'准备好了';
+      return;
+    }
+    $('#readyRace').hidden=true;
+    if(match.result){
+      clearTimeout(raceTimer);
+      if(mode!=='result'||settled!==match.round){
+        cancelAnimationFrame(raf);
+        settled=match.round;
+        const describe=row=>!row?'未完成':row.giveUp?'认输':(row.clear?'过关 ':'')+row.score+' 分 · '+(row.ms/1000).toFixed(1)+' 秒';
+        sound(match.won?'win':'bad');
+        overlay('result',match.result===3?'平局！':match.won?'你赢了！':'好友赢了！',
+          '你　'+describe(match.mine),'再来一局',match.won?'win':match.result===3?'rest':'loss','好友　'+describe(match.theirs));
+        if(match.mine?.clear){$('#clearResult').hidden=false;updateClears()}
+      }
+      $('#go').disabled=match.waiting;
+      $('#go').textContent=match.waiting?'等待好友同意…':match.requested?'接受再来一局':'再来一局';
+      return;
+    }
+    if(match.mine){
+      if(mode!=='submitted'){
+        overlay('submitted',match.mine.clear?'过关啦！':'本局结束','已提交 '+match.mine.score+' 分，等好友完成。','等待好友…',match.mine.clear?'win':'rest');
+        $('#go').disabled=true;
+      }
+      return;
+    }
+    if(raceRound===match.round)return;
+    raceRound=match.round;
+    $('#go').disabled=false;
+    keys.clear();pointer=null;mode='countdown';veil.hidden=true;
+    game=build(race.level);draw();
+    duelPanel.hidden=false;
+    $('#duelMessage').textContent=current.hint;
+    $('#cancelDuel').hidden=true;
+    let seconds=3;
+    function tick(){
+      if(match!==duel||!match.connected||match.result)return;
+      if(seconds){
+        $('#duelTitle').textContent=seconds--+' 秒后开始';
+        raceTimer=setTimeout(tick,1000);
+      }else{
+        $('#cancelDuel').hidden=false;
+        duelPanel.hidden=true;raceStart=performance.now();resume();
+      }
+    }
+    tick();
   }
   function renderDuel(match){
     if(duel!==match)return;
-    duelPanel.hidden=match.connected;
+    duelPanel.hidden=match.connected&&mode!=='countdown';
     if(!match.connected){
       clearTimeout(finishTimer);
+      clearTimeout(raceTimer);raceRound=0;
+      $('#cancelDuel').hidden=false;
+      $('#readyRace').hidden=true;
+      veil.hidden=true;
       if(mode!=='waiting'){
         cancelAnimationFrame(raf);mode='waiting';pointer=null;veil.hidden=true;
       }
-      $('#duelTitle').textContent=match.stopped?'连接已结束':match.available?'邀请好友下棋':match.host?'双人房间':'好友对战';
+      $('#duelTitle').textContent=match.stopped?'连接已结束':match.available?(match.challenge?'邀请好友挑战第 '+match.challenge.level+' 关':'邀请好友下棋'):match.host?'双人房间':'好友对战';
       $('#duelMessage').textContent=match.message;
       $('#retryDuel').hidden=!match.stopped;
       $('#inviteTools').hidden=!match.available;
       $('#copyInvite').disabled=!match.available;
       return;
     }
+    if(match.challenge){renderRace(match);return}
     if(mode==='waiting'||(mode==='result'&&!match.result)){
       $('#go').disabled=false;
       resume();
@@ -249,20 +337,24 @@
     $('#go').disabled=match.waiting;
     $('#go').textContent=match.waiting?'等待好友同意…':match.requested?'接受再来一局':'再来一局';
   }
-  function startDuel(id,host){
+  function startDuel(id,host,n=level){
+    const chess=current.id==='chess';
+    const path='#'+current.id+'/'+(chess?'':n+'/')+id;
+    const challenge=chess?null:{id:current.id,level:n,speed:campaign.speed(current.id)};
     if(host){
       if(game&&mode!=='result')solo={game,mode,cells:[...$('#hud').children].map(el=>el.textContent)};
-      history.replaceState({...history.state,hostRoom:id},'','#chess/'+id);
+      history.replaceState({...history.state,hostRoom:id},'',path);
     }
     const base=location.protocol==='file:'?'https://technology1521.github.io/yier-bubu-games/':location.origin+location.pathname;
-    $('#inviteLink').value=base+'#chess/'+id;
-    $('#copyNotice').textContent='首局你执黑先手，请保持房间打开';
+    $('#inviteLink').value=base+path;
+    $('#copyNotice').textContent=chess?'首局你执黑先手，请保持房间打开':(challenge.speed?'同关竞速':'同关比分')+' · 请保持房间打开';
+    [...document.querySelectorAll('.seats img')].forEach((el,i)=>{el.src='art/roles/'+roles[current.id][i][0]+'.webp'});
     $('#shareInvite').hidden=!navigator.share;
     duelControls(true);
     cancelAnimationFrame(raf);keys.clear();pointer=null;
     mode='waiting';veil.hidden=true;
-    duel=window.ParkDuel.create(id,host,renderDuel);
-    game=games.get('chess')({keys,hud,sound,pet,end,duel});
+    duel=window.ParkDuel.create(id,host,renderDuel,challenge);
+    game=build(chess?1:n,chess?duel:null);
     draw();
     duel.retry();
   }
@@ -270,14 +362,15 @@
     const restore=solo;
     solo=null;
     closeDuel();
-    history.replaceState({fromPark:!!history.state?.fromPark},'','#chess');
+    history.replaceState({fromPark:!!history.state?.fromPark},'','#'+current.id);
     duelControls(false);
     if(restore?.game){
       game=restore.game;
       hud(...restore.cells);
       resume();
       if(restore.mode==='pause')pause();
-    }else fresh(false);
+      if(restore.mode==='intro')fresh(true);
+    }else fresh(true);
   }
   async function copyInvite(){
     const input=$('#inviteLink');
@@ -309,11 +402,19 @@
   }
   function end(n,won,msg){
     if(mode!=='play')return;
-    const id=current.id,score=Math.floor(n),record=score>(best[id]||0);
+    const id=current.id,score=Math.max(0,Math.floor(n)),record=score>(best[id]||0);
     best[id]=Math.max(score,best[id]||0);save();
     const first=won===true&&clears.win(id);
+    if(duel?.challenge){
+      mode='sending';keys.clear();pointer=null;
+      duel.submit({clear:won===true,score,ms:Math.max(0,Math.round(performance.now()-raceStart)),giveUp:false});
+      return;
+    }
+    if(won)campaign.clear(id,level);
+    nextLevel=won&&level<campaign.limit(id)?level+1:0;
     sound(won?'win':'bad');
-    overlay('result',won?(first?'首次过关！':'再次过关！'):'本局结束',msg,'再玩一次',won?'win':'loss','得分 '+score+'　'+(record?'新纪录！':'最高 '+best[id]));
+    overlay('result',won?(!nextLevel?'全部通关！':first?'首次过关！':'第 '+level+' 关过关！'):'本局结束',msg,
+      nextLevel?'下一关 · 第 '+nextLevel+' 关':'再玩一次',won?'win':'loss','得分 '+score+'　'+(record?'新纪录！':'最高 '+best[id]));
     if(won){$('#clearResult').hidden=false;updateClears()}
   }
   function draw(){
@@ -323,6 +424,11 @@
   function frame(now){
     if(mode!=='play')return;
     game.update(Math.max(0,Math.min((now-last)/1000,.04)));last=now;
+    if(duel?.challenge&&mode==='play'){
+      const cells=$('#hud').children;
+      const index=['picnic','orchard','dash','meadow'].includes(current.id)?2:1;
+      duel.progress(cells[0].textContent+' · '+cells[index].textContent);
+    }
     draw();
     if(mode==='play')raf=requestAnimationFrame(frame);
   }
@@ -335,9 +441,10 @@
   }
   function fresh(intro){
     keys.clear();pointer=null;cancelAnimationFrame(raf);
-    game=games.get(current.id)({keys,hud,sound,pet,end});
+    nextLevel=0;
+    game=build(level);
     draw();
-    if(intro)overlay('intro',current.title,current.help,'开始挑战','roles/'+roles[current.id][0][0],Object.hasOwn(best,current.id)?'最高 '+best[current.id]+' 分':'');
+    if(intro)overlay('intro',current.title+' · 第 '+level+' 关',current.help,'开始挑战','roles/'+roles[current.id][0][0],Object.hasOwn(best,current.id)?'最高 '+best[current.id]+' 分':'');
     else resume();
   }
   function pause(){
@@ -349,14 +456,18 @@
     }
   }
   function show(id){
-    const invite=/^chess\/([a-f0-9]{32})$/.exec(id);
-    if(invite)id='chess';
+    const invite=/^([a-z]+)\/(?:(\d{1,3})\/)?([a-f0-9]{32})$/.exec(id);
+    if(invite){
+      id=invite[1];
+      if(id==='chess'?invite[2]!==undefined:!(Number(invite[2])>=1&&Number(invite[2])<=campaign.limit(id))){hide();return}
+    }
     if(!byId.has(id)){hide();return}
     closeDuel();solo=null;
     cancelAnimationFrame(raf);
     game=null;
     if(!current)scroll=window.scrollY;
     current=byId.get(id);
+    setLevel(campaign.unlocked(id));
     $('#title').textContent=current.title;
     $('#inGameBook img').src='art/roles/'+roles[id][0][0]+'.webp';
     document.title=current.title+' · 一二布布游乐园';
@@ -364,7 +475,7 @@
     $('#lobby').hidden=true;$('#room').hidden=false;
     document.body.classList.add('playing');
     for(const [file] of roles[id]){getPic('roles/'+file);getPic('roles/'+file+'-blink')}
-    if(invite){startDuel(invite[1],history.state?.hostRoom===invite[1]);return}
+    if(invite){startDuel(invite[3],history.state?.hostRoom===invite[3],Number(invite[2])||1);return}
     fresh(current.autoIntro??['meadow','dash','pair','snake'].includes(id));
   }
   function launch(id){
@@ -389,6 +500,7 @@
   function go(){
     unlock();sound('tap');
     if(duel){duel.rematch();return}
+    if(mode==='result'&&nextLevel){setLevel(nextLevel);fresh(false);return}
     mode==='result'?fresh(false):resume();
   }
   function input(method,event){
@@ -408,7 +520,7 @@
   canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   canvas.oncontextmenu=e=>e.preventDefault();
   window.addEventListener('keydown',e=>{
-    if($('#book').open||!current||e.metaKey||e.altKey||e.ctrlKey)return;
+    if($('#book').open||$('#levels').open||!current||e.metaKey||e.altKey||e.ctrlKey)return;
     if(e.key==='Escape'||e.key.toLowerCase()==='p'){
       e.preventDefault();if(!e.repeat)pause();return;
     }
@@ -422,7 +534,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
   window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
   window.addEventListener('pagehide',()=>{if(duel)closeDuel(false)});
-  window.addEventListener('pageshow',e=>{if(e.persisted&&location.hash.startsWith('#chess/'))show(location.hash.slice(1))});
+  window.addEventListener('pageshow',e=>{if(e.persisted&&location.hash.includes('/'))show(location.hash.slice(1))});
   window.openPark=()=>{
     for(const g of catalog)if(!games.has(g.id))throw new Error('缺少游戏 '+g.id);
     paintAudio();
@@ -463,15 +575,26 @@
     $('#go').onclick=go;$('#pause').onclick=pause;
     $('#exit').onclick=$('#home').onclick=leave;
     $('#retry').onclick=()=>{unlock();fresh(false)};
+    $('#chooseLevel').onclick=()=>{
+      if(!current||duel)return;
+      if(mode==='play')pause();
+      campaign.select(current,level,n=>{setLevel(n);fresh(true)});
+    };
+    $('#readyRace').onclick=()=>duel?.rematch();
+    $('#forfeit').onclick=()=>{
+      if(mode==='play'&&duel?.challenge&&confirm('确定认输，结束这场对战？')){
+        duel?.submit({score:0,ms:0,clear:false,giveUp:true});
+      }
+    };
     $('#inviteFriend').onclick=()=>{
-      if(duel||current?.id!=='chess')return;
+      if(duel||!current)return;
       unlock();sound('tap');
       startDuel(window.ParkDuel.token(),true);
     };
     $('#copyInvite').onclick=copyInvite;
     $('#inviteLink').onclick=e=>e.target.select();
     $('#shareInvite').onclick=async()=>{
-      try{await navigator.share({title:'森林五子棋',text:'来和我下一盘森林五子棋吧！',url:$('#inviteLink').value})}
+      try{await navigator.share({title:current.title,text:'一起玩「'+current.title+'」吧！',url:$('#inviteLink').value})}
       catch(error){if(error.name!=='AbortError')copyInvite()}
     };
     $('#cancelDuel').onclick=cancelDuel;

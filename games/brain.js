@@ -1,10 +1,8 @@
 (() => {
   'use strict';
   const range=n=>Array.from({length:n},(_,i)=>i);
-  const rnd=n=>Math.floor(Math.random()*n);
-  const pick=a=>a[rnd(a.length)];
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-  function shuffle(a) {
+  function shuffle(a,rnd) {
     for(let i=a.length-1;i>0;i--) {
       const j=rnd(i+1);
       [a[i],a[j]]=[a[j],a[i]];
@@ -86,15 +84,17 @@
     window.register(id,api=>{
       let time=0,until=0,note='',lock=0,resume=null,held=false,done=false;
       const sparks=[],active=[0,0];
+      const rnd=n=>Math.floor(api.random()*n);
+      const stage=api.level, chapter=Math.floor((stage-1)/10);
       const ui={
-        api, get time(){return time;},
+        api, stage, chapter, rnd, shuffle:a=>shuffle(a,rnd), get time(){return time;},
         notify(msg,sound='tap',duration=1.3) {
           note=msg;until=time+duration;if(sound)api.sound(sound);
         },
         burst(x,y,color=honey) {
           for(let i=0;i<10;i++){
             const a=i*.6283;
-            sparks.push({x,y,vx:Math.cos(a)*(40+rnd(90)),vy:Math.sin(a)*88-45,color:i%2?'#fff':color,t:.56});
+            sparks.push({x,y,vx:Math.cos(a)*(52+(i*37)%75),vy:Math.sin(a)*88-45,color:i%2?'#fff':color,t:.56});
           }
         },
         after(delay,fn) {
@@ -105,13 +105,6 @@
           this.notify(won?'挑战成功！':msg,won?'good':'bad');
           this.after(.72,()=>{done=true;api.end(Math.max(0,Math.round(score)),won,msg);});
         },
-        next(score,stage,total,title,next) {
-          if(stage===total)this.finish(score,true,title);
-          else {
-            this.notify('第 '+stage+' 关完成！','good',.77);
-            this.after(.8,next);
-          }
-        }
       };
       const board=make(ui);
       return {
@@ -168,17 +161,23 @@
     });
   }
 
-  game('tiles','数字叠叠乐','滑动合成','滑动让全部数字靠边，相同数字相碰合并。合出 512 即可过关，棋盘满时可用技能解围。','滑动棋盘或按方向键，把相同数字合在一起',
+  game('tiles','数字叠叠乐','滑动合成','滑动让全部数字靠边，相同数字相碰合并。达到本关目标数字即可过关，棋盘满时可用技能解围。','滑动棋盘或按方向键，把相同数字合在一起',
     [['数字一二','悔一步','点击撤销上次滑动和新数字，每局 3 次。'],['皇冠布布','清小数','点击移除一个最小数字，每局 3 次。']],
     ['#b7dfed','#fff0c3'],ui=>{
-      let cells=[2,2,0,0,0,0,0,0,0,0,4,0,0,0,0,0],points=0,steps=0,undos=3,clears=3;
+      const goal=[32,64,64,128,128,256,256,256,512,512][ui.chapter];
+      let cells=Array(16).fill(0),points=0,steps=0,undos=3,clears=3;
       const b=grid(4),past=[];
+      const start=ui.shuffle(b.all.slice());
+      const count=3+ui.stage%3+Math.floor(ui.chapter/3);
+      for(let i=0;i<count;i++)cells[start[i]]=i<2?2:2<<ui.rnd(3);
+      if(ui.stage===1)cells=[2,2,0,0,0,0,0,0,0,0,4,0,0,0,0,0];
+      const bonus=ui.stage%5===0;
       let pop=[],motions=[],since=-1,stuck=false;
       function check(){
         const max=Math.max(...cells);
         ui.api.hud('得分 '+points,'最大 '+max,'滑动 '+steps);
         stuck=!cells.includes(0)&&b.all.every(i=>[1,2].every(d=>cells[neighbor(i,d,4)]!==cells[i]));
-        if(max>=512)ui.finish(points+512,true,'皇冠到手，合出了 512！');
+        if(max>=goal)ui.finish(points+goal,true,'皇冠到手，合出了 '+goal+'！');
         else if(stuck) {
           if(clears||(undos&&past.length))ui.notify('棋盘满了，点下方技能解围','bad');
           else ui.finish(points,false,'这次合到了 '+max);
@@ -203,7 +202,8 @@
         }
         if(out.every((x,i)=>x===cells[i])){ui.notify('试试另一个方向','hit');return;}
         past.push({cells,points,steps});if(past.length>3)past.shift();
-        const i=pick(b.all.filter(i=>!out[i]));out[i]=Math.random()<.16?4:2;
+        const free=b.all.filter(i=>!out[i]),i=free[ui.rnd(free.length)];
+        out[i]=bonus&&(steps+1)%5===0?8:ui.rnd(6)===0?4:2;
         cells=out;points+=gain;steps++;pop=[i,...hit];motions=moving;since=ui.time;
         for(const j of hit)ui.burst(b.x(j),b.y(j),berry);
         ui.api.sound(gain?'good':'tap');check();
@@ -212,10 +212,11 @@
       function number(c,x,y,v,r){
         const k=Math.log2(v)-1;
         tile(c,x,y,r,['#fff3d4','#ffe39a','#ffc369','#ff9561','#fa6876','#d55da6','#9f74df','#617ee5','#27bfa7'][k]);
-        text(c,v,x,y+2,v<100?41:35,k<3?'#795042':'#fff');
+        ui.api.face(c,k%2,x,y-19,36);
+        text(c,v,x,y+20,v<100?32:29,k<3?'#795042':'#fff');
       }
       return {
-        ...gesture(slide),labels:()=>['合成 512',stuck?'使用下方技能解围':'相同数字相碰就翻倍',' ×'+undos,' ×'+clears],
+        ...gesture(slide),labels:()=>['合成 '+goal,stuck?'使用下方技能解围':bonus?'每滑动五次，送一个 8':'相同数字相碰就翻倍',' ×'+undos,' ×'+clears],
         skill(i){
           if(!i&&undos&&past.length){
             ({cells,points,steps}=past.pop());undos--;ui.notify('回到上次滑动之前','good');
@@ -237,23 +238,69 @@
       };
     });
 
-  // A hint searches legal walks as well as pushes. A dead corner is never proposed.
-  game('push','小熊搬箱子','仓库推箱','把所有箱子推上金色星标，完成三间仓库。箱子只能向前推，一次只能推一只。','滑动或点一二旁边的格子，也可用方向键',
+  // Five rows of five cells per room. Generated from solved rooms by undoing
+  // legal pushes, with a walk to the next pull position between them.
+  const warehouses=[
+    '-------.----$----@-------','--#-@--#-$------#--.-#--#',
+    '---#----@-##-$---.-----#-','-----.----@$---###-------',
+    '------------.-#---$@--#--','--.----#-#-$#---@----#---',
+    '---#-@$---#----##.--#----','-@-#--$#------------#.---',
+    '-----@$---------##----.--','#.--#-----#------#$----@-',
+    '----#---#--#.#-#-$-#-.-$@','--#------------#-$.-@$-.-',
+    '--.$--------.--#--$#-##@#','-#---@$-.--#----$.---#---',
+    '-.-$@---#--#--#-$.---#---','-@#--#$-#---.---$.-------',
+    '-##-#-@#---$#-$--.-.----#','#--@---#$.------#-$--#.-#',
+    '-@#--#$--#.--$#----.-----','-----#--.##-#-#--#$--.-$@',
+    '---@--#$$---.----#-----.-','.#@#-$-$----------.#-----',
+    '.-###-------.--$#$-#@--#-','---.-#--$@-#-$--.-----##-',
+    '#-------$@-#-$-#-#.----.-','-#-.-------#--#-.$$#-#-@-',
+    '--.--#-$.#--------$@-----','----##$-$@.-.-----##--#-#',
+    '----------.-$-#.$@#------','------#.#-.---#-$@$------',
+    '--#--@$-.--#-.--$---#----','#-#@#---$--$-----.----#.#',
+    '--.#----$@--#$----.---#--','-----#.-----------$$--#@.',
+    '------$#.----.-@$--#-----','-#--.@$-$--.-----#-------',
+    '------.-$@-.--##-#$------','-#--.-.$-#--$@#---#--#-#-',
+    '-@--#-$-##----.-##$--.---','--#--#--$------#--.-@$--.',
+    '---#---$.-.---#---$@--#--','-@----$$..---#---#--#----',
+    '---#--$-$@--.---#--.--#--','#.--#-@$---.------$------',
+    '.-------$@-----$.-#----#-','----.-@$----.-----$-##---',
+    '#--.---.----$----$@-#---#','#------.-#-$-$--@#--.----',
+    '-------@#--$$---.---#---.','.-#--@$-----$---#----.---',
+    '----#.#-$.---$@----------','--.#-----#---$-.@$-------',
+    '------$@-#-#$---#.--.--#-','#--@#-#-$#--------$--..--',
+    '-@----$-----#----#.-.--$-','.---.--$@#-----##-$------',
+    '----.--#.--$------$--#-@-','.-----.-$@---$##---------',
+    '----.---#---.$--##-$--.$@','@$.#-$-----$#-#-.-#-.-##-',
+    '@$--.##-.----$--$----.-#-','.--------$-$.-.$-#--@#---',
+    '#-@-#.#$$-$--.----.------','.------$--#-$.--$.##-@#-#',
+    '.#@##-$$#--.----.$-#-----','---#@.$--$--#--##--..-$--',
+    '.#-@#-.$$-$##-----.------','----.-.$.--$@$---##------',
+    '------$-$-##-.-.--$@-##.-','.#-@#$-#$---------$-##..#',
+    '-..--#-$---#-$##-#@--#.$-','--.$-#.#.--$---@$----##--',
+    '.--$@-###$--#---.$-.-----','-@##-#$-.---$--.--$----.-',
+    '------#-..--$$#---$@--.#-','--.$@---$.#-#.--$-#------',
+    '--#.-@$---#--$--..$------','@$--.###-----$.-$--.#-#--',
+    '--------.$-#--.#--$-@$--.','@$.--$$-----#-#.-#.------',
+    '------$#-#----.##$.-.$@##','#.#---$#$---.--##-$@.----',
+    '-----#$#$.--.-----$@--.--','@#--#$------$-----$-.-.-.',
+    '-#..#----#-$-$--@.$--#---','#----@$-$$---.--.----#--.',
+    '---------..-$#-#$@$.-----','-.##--@$---.$---$-#----.-',
+    '---..---$@--$--#-.$---#--','#@-#.-$.-----$-.-$-#-----',
+    '-@###-$$-----.-..$-------','---.--@$-$.$---#--#--#-#.',
+    '#@$-.#$--#----.------.-$-','-.----#-$---$#--.@$----.-',
+    '-$..--@#-.#$-#----$-#----','----#--.$----$@---$-.-#-.',
+    '-#-#.--#-----#.-$$-$#--.@','#--@-#-$$--$---...-------',
+    '--#-.-##-.-#--$@$----$--.','-#---@$----$--.-$-..#----',
+  ];
+  game('push','小熊搬箱子','仓库推箱','把所有箱子推上金色星标。箱子只能向前推，一次只能推一只。','滑动或点一二旁边的格子，也可用方向键',
     [['快递一二','退一步','点击撤销上一步，走进死角也能退回。'],['纸箱布布','探路','点击标出通关路线的下一步，死局会提醒回退。']],
     ['#ffdcaf','#ffe9c9'],ui=>{
-      const maps=[
-        ['#######','#     #','#  .  #','#  $  #','#  @  #','#     #','#######'],
-        ['#######','#  .  #','#  $  #','# #  .#','#  @$ #','#     #','#######'],
-        ['#######','# . . #','#     #','# $$  #','#  #  #','# @   #','#######']
-      ];
       const b=grid(7),history=[];
-      let level=0,board,person,crates,goals,steps=0,mark=-1,points=0;
-      function hud(){ui.api.hud('仓库 '+(level+1)+'/3','就位 '+crates.filter(i=>goals.includes(i)).length+'/'+goals.length,'步数 '+steps);}
-      function setup(){
-        board=maps[level].join('');person=board.indexOf('@');
-        crates=b.all.filter(i=>board[i]==='$');goals=b.all.filter(i=>board[i]==='.');
-        mark=-1;steps=0;history.length=0;hud();
-      }
+      const rows=warehouses[ui.stage-1].match(/.{5}/g);
+      const board='#######'+rows.map(row=>'#'+row+'#').join('')+'#######';
+      const goals=b.all.filter(i=>board[i]==='.');
+      let person=board.indexOf('@'),crates=b.all.filter(i=>board[i]==='$'),steps=0,mark=-1;
+      function hud(){ui.api.hud('纸箱 '+goals.length,'就位 '+crates.filter(i=>goals.includes(i)).length+'/'+goals.length,'步数 '+steps);}
       function next(p,boxes,d){
         const a=neighbor(p,d,7);
         if(a<0||board[a]==='#')return;
@@ -263,17 +310,24 @@
         return [a,boxes.map(i=>i===a?q:i)];
       }
       const won=boxes=>boxes.every(i=>goals.includes(i));
+      // Exclude squares from which even a lone box cannot reach a goal.
+      const safe=new Set(goals);
+      for(const target of safe)for(let d=0;d<4;d++){
+        const a=neighbor(target,d,7),p=neighbor(a,d,7);
+        if(board[a]!=='#'&&board[p]!=='#')safe.add(a);
+      }
       function solve(){
+        if(crates.some(i=>!safe.has(i)))return -1;
         const todo=[[person,crates,-1]],seen=new Set();
         for(let j=0;j<todo.length;j++){
           const [p,boxes,first]=todo[j];
           if(won(boxes))return first;
-          const key=p+':'+[...boxes].sort((a,b)=>a-b);
+          const key=boxes.reduce((set,i)=>set+2**i,0)*64+p;
           if(seen.has(key))continue;
           seen.add(key);
           for(let d=0;d<4;d++){
             const move=next(p,boxes,d);
-            if(move)todo.push([...move,first<0?d:first]);
+            if(move&&(move[1]===boxes||move[1].every(i=>safe.has(i))))todo.push([...move,first<0?d:first]);
           }
         }
         return -1;
@@ -288,17 +342,16 @@
           const j=neighbor(person,d,7);ui.burst(b.x(j),b.y(j));ui.api.sound('good');
         }else ui.api.sound(pushed?'hit':'tap');
         if(won(crates)){
-          points+=Math.max(120,650-steps*8);
-          ui.next(points,level+1,3,'三间仓库全部整理好了！',()=>{level++;setup();});
+          ui.finish(Math.max(120,650+goals.length*100-steps*8),true,'用了 '+steps+' 步把纸箱全部送到星标！');
         }
       }
-      setup();
+      hud();
       return {
         ...gesture(walk,(x,y)=>{
           const i=b.at(x,y),d=range(4).find(d=>neighbor(person,d,7)===i);
           if(i>=0&&d!==undefined)walk(d);else ui.notify('点一二上下左右相邻的一格','tap');
         }),
-        labels:()=>['星标仓库 '+(level+1),'把所有纸箱推上星标','',''],
+        labels:()=>['星标仓库 '+ui.stage,'把所有纸箱推上星标','',''],
         skill(i){
           if(!i){
             if(!history.length){ui.notify('已经在起点啦','tap');return false;}
@@ -327,7 +380,8 @@
                 tile(c,x,y,48,ok?'#55c994':'#e99c50','#934b32',6);
                 line(c,x,y-21,x,y+21,'#ffe5a7',9);
                 line(c,x-22,y,x+22,y,'#ffe5a7',7);
-                if(ok)star(c,x,y,16,'#fff');
+                ui.api.face(c,1,x,y,34);
+                if(ok)star(c,x+16,y-16,9,'#fff');
               }
               if(i===person)ui.api.pet(c,'peach',x,y,52,'idle',ui.time);
               if(i===mark)rect(c,x-26,y-26,52,52,8,null,'#2d77e1',4+Math.sin(ui.time*8));
@@ -337,36 +391,49 @@
       };
     });
 
-  game('pipes','花园接水管','旋转接水','从左上水滴出发，旋转管道让每一格都通水。三座花园会逐渐变大。','点管道顺时针旋转，蓝色表示已经通水',
+  game('pipes','花园接水管','旋转接水','从一二所在的蓝色水源出发，旋转管道让每一格都通水。','点管道顺时针旋转，蓝色表示已经通水',
     [['水滴一二','接一节','点击自动转正一格管道，每关 2 次。'],['花朵布布','找漏点','点击标出一个方向有误的管道，优先显示水边的管道。']],
     ['#9fe6db','#daf4b1'],ui=>{
       const rotate=m=>(m<<1&15)|(m>>3);
-      let level=0,b,n,solved,cells,wet,turns,aid,mark,score=0;
+      const n=[3,4,4,5,5,5,6,6,6,7][ui.chapter],b=grid(n);
+      const source=[0,n-1,n*n-1,n*n-n,Math.floor(n*n/2)][(ui.stage-1)%5];
+      let solved,cells,wet,turns,aid,mark;
       function flood(){
-        wet=new Set([0]);
+        wet=new Set([source]);
         for(const i of wet)for(let d=0;d<4;d++){
           const j=neighbor(i,d,n);
           if(j>=0&&(cells[i]&(1<<d))&&(cells[j]&(1<<((d+2)%4))))wet.add(j);
         }
       }
-      function hud(){ui.api.hud('花园 '+(level+1)+'/3','通水 '+wet.size+'/'+n*n,'旋转 '+turns);}
+      function hud(){ui.api.hud('花园 '+n+'×'+n,'通水 '+wet.size+'/'+n*n,'旋转 '+turns);}
       function setup(){
-        n=4+level;b=grid(n);aid=2;mark=-1;turns=0;
+        aid=2;mark=-1;turns=0;
         // Grow a connected tree from the source before scrambling each rotatable pipe.
         solved=Array(n*n).fill(0);
-        for(let i=1;i<n*n;i++){
-          const up=i>=n&&(i%n===0||rnd(2));
-          const prev=i-(up?n:1);
-          solved[i]|=up?1:8;solved[prev]|=up?4:2;
+        const connected=new Set(),edges=[];
+        function grow(i){
+          connected.add(i);
+          for(let d=0;d<4;d++){
+            const j=neighbor(i,d,n);
+            if(j>=0&&!connected.has(j))edges.push([i,d,j]);
+          }
+        }
+        grow(source);
+        while(connected.size<n*n){
+          const [[i,d,j]]=edges.splice(ui.rnd(edges.length),1);
+          if(connected.has(j))continue;
+          solved[i]|=1<<d;solved[j]|=1<<((d+2)%4);grow(j);
         }
         cells=solved.map((m,i)=>{
           let a=m;
-          for(let k=i===0?0:rnd(4);k>0;k--)a=rotate(a);
+          for(let k=i===source?0:ui.rnd(4);k>0;k--)a=rotate(a);
           return a;
         });
-        cells[1]=rotate(solved[1]);
         flood();
-        if(wet.size===n*n){cells[0]=rotate(solved[0]);flood();}
+        if(wet.size===n*n){
+          const leaf=b.all.find(i=>i!==source&&!(cells[i]&(cells[i]-1)));
+          cells[leaf]=rotate(cells[leaf]);flood();
+        }
         hud();
       }
       function turn(i,fix=false){
@@ -376,14 +443,13 @@
         if(wet.size>last)ui.burst(b.x(i),b.y(i),'#57daff');
         ui.api.sound(wet.size>last?'good':'tap');
         if(wet.size===n*n){
-          score+=Math.max(150,900-turns*6);
-          ui.next(score,level+1,3,'花园里的每一朵花都喝到水了！',()=>{level++;setup();});
+          ui.finish(Math.max(150,500+n*n*24-turns*6),true,'花园里的每一朵花都喝到水了！');
         }
       }
       setup();
       return {
         down(x,y){const i=b.at(x,y);if(i>=0)turn(i);},
-        labels:()=>['浇灌第 '+(level+1)+' 座花园','从左上角接通所有管道',' ×'+aid,''],
+        labels:()=>['浇灌第 '+ui.stage+' 座花园','从一二的水源接通所有管道',' ×'+aid,''],
         skill(i){
           const bad=b.all.filter(j=>cells[j]!==solved[j]);
           const j=bad.find(j=>wet.has(j)||range(4).some(d=>wet.has(neighbor(j,d,n))))??bad[0];
@@ -402,9 +468,12 @@
               for(let d=0;d<4;d++)if(cells[i]&(1<<d))
                 line(c,x,y,x+[0,1,0,-1][d]*s*.9,y+[-1,0,1,0][d]*s*.9,color,s*width);
             }
-            if(i===0) {
-              dot(c,x,y,s*.46,'#1689e0');dot(c,x-s*.1,y-s*.09,s*.15,'#fff');
-            }else if(!(cells[i]&(cells[i]-1)))flower(c,x,y,s*.48,on?berry:'#fff');
+            if(i===source) {
+              dot(c,x,y,s*.64,'#1689e0');ui.api.face(c,0,x,y,s*1.05);
+            }else if(!(cells[i]&(cells[i]-1))){
+              flower(c,x,y,s*.55,on?berry:'#fff');
+              ui.api.face(c,1,x,y,s*.72);
+            }
             else if(on)dot(c,x,y,s*(.09+.05*Math.sin(i+ui.time*5)),'#fff');
             if(i===mark)rect(c,x-s+3,y-s+3,s*2-6,s*2-6,10,null,'#ee9513',5);
           }
@@ -412,17 +481,24 @@
       };
     });
 
-  game('blocks','方块拼拼乐','积木消行','将积木放进空格，填满整行或整列即可清除。累计清除 10 行或列获胜。积木放不下时可使用技能。','选积木后点左上落点，也可直接拖到棋盘',
+  game('blocks','方块拼拼乐','积木消行','将积木放进空格，填满整行或整列即可清除。达到本关消除目标获胜。积木放不下时可使用技能。','选积木后点左上落点，也可直接拖到棋盘',
     [['积木一二','转一转','选中一块后点击，顺时针旋转积木。'],['木匠布布','锯小块','点击将选中的积木改成单格，每局 3 次。']],
     ['#b9d8ff','#ffe6bd'],ui=>{
       const b=grid(8,376,281),cells=Array(64).fill(-1);
+      const goal=3+ui.chapter+(ui.stage%5===0?2:0);
+      // Leave the center open. Pre-filled outer rows differ in orientation and gaps.
+      const across=ui.stage%2===1, bars=ui.shuffle([0,7,1,6]);
+      for(const r of bars.slice(0,1+ui.stage%3)){
+        const gap=ui.rnd(6);
+        for(let i=0;i<8;i++)if(i<gap||i>gap+2)cells[across?8*r+i:8*i+r]=ui.rnd(tones.length);
+      }
       const shapes=['00 10','00 01 10','00 10 20','00 10 01 11','00 10 20 11','00 01 02 12','00 10 20 30','00 10 11 21','00'];
       let selected=0,bag=[],lines=0,points=0,saws=3,drag=null,preview=-1,blocked=false;
       const width=shape=>Math.max(...shape.map(p=>p[0]))+1;
       const height=shape=>Math.max(...shape.map(p=>p[1]))+1;
       const rotate=shape=>shape.map(([x,y])=>[height(shape)-1-y,x]);
-      function fresh(k=rnd(shapes.length)){
-        return {shape:shapes[k].split(' ').map(pair=>pair.split('').map(Number)),color:rnd(tones.length)};
+      function fresh(k=ui.rnd(shapes.length)){
+        return {shape:shapes[k].split(' ').map(pair=>pair.split('').map(Number)),color:ui.rnd(tones.length)};
       }
       function valid(shape,i){
         if(i<0)return false;
@@ -438,7 +514,7 @@
         return false;
       }
       function hud(){
-        ui.api.hud('消除 '+lines+'/10','得分 '+points,'空格 '+cells.filter(v=>v<0).length);
+        ui.api.hud('消除 '+lines+'/'+goal,'得分 '+points,'空格 '+cells.filter(v=>v<0).length);
       }
       function place(i){
         const piece=bag[selected];
@@ -456,11 +532,11 @@
         if(!bag.some(Boolean))bag=[fresh(),fresh(),fresh()];
         selected=bag.findIndex(Boolean);blocked=!bag.some(fits);
         hud();
-        if(lines>=10)ui.finish(points,true,'拼出了十条完整的积木线！');
+        if(lines>=goal)ui.finish(points,true,'拼出了 '+lines+' 条完整的积木线！');
         else if(blocked&&!saws)ui.finish(points,false,'没有空位啦，共消除了 '+lines+' 行列');
         else if(blocked)ui.notify('积木太大了，点布布锯成单格','bad');
       }
-      bag=[fresh(2),fresh(1),fresh(3)];hud();
+      bag=[fresh(2),fresh(ui.rnd(6)),fresh()];if(!across)bag[0].shape=rotate(bag[0].shape);hud();
       function target(x,y){
         const shape=bag[selected].shape;
         const col=clamp(Math.floor((x-b.l)/b.d)-Math.floor(width(shape)/2),0,8-width(shape));
@@ -468,7 +544,7 @@
         return b.at(x,y)<0?-1:col+8*row;
       }
       return {
-        labels:()=>['清除 10 行或列',blocked?'请布布锯小积木':'同时消除多行可得额外分数','',' ×'+saws],
+        labels:()=>['清除 '+goal+' 行或列',blocked?'请布布锯小积木':'同时消除多行可得额外分数','',' ×'+saws],
         down(x,y){
           if(y>=478&&y<536){
             const k=clamp(Math.floor(x/160),0,2);
@@ -487,7 +563,10 @@
           tray(c,b,'#786b9e');
           for(const i of b.all){
             const x=b.x(i),y=b.y(i);
-            if(cells[i]>=0)tile(c,x,y,42,tones[cells[i]],'#ffffffab',8);
+            if(cells[i]>=0){
+              tile(c,x,y,42,tones[cells[i]],'#ffffffab',8);
+              ui.api.face(c,cells[i]%2,x,y,29);
+            }
             else rect(c,x-21,y-21,42,42,8,'#a49acc');
           }
           for(let j=0;j<3;j++){
@@ -495,7 +574,11 @@
             rect(c,x-69,484,138,45,14,selected===j?'#fff2ad':'#fff8ea',selected===j?'#e4892e':'#ffffff',2.5);
             if(!piece){text(c,'已放置',x,y,15,'#bf9e89');continue;}
             const size=Math.min(22,38/height(piece.shape));
-            for(const [dx,dy] of piece.shape)tile(c,x+(dx-(width(piece.shape)-1)/2)*size,y+(dy-(height(piece.shape)-1)/2)*size,size-1,tones[piece.color],'#ffffffab',3);
+            for(const [dx,dy] of piece.shape){
+              const px=x+(dx-(width(piece.shape)-1)/2)*size,py=y+(dy-(height(piece.shape)-1)/2)*size;
+              tile(c,px,py,size-1,tones[piece.color],'#ffffffab',3);
+              ui.api.face(c,piece.color%2,px,py,size*.75);
+            }
           }
           if(drag){
             const piece=bag[selected],ok=valid(piece.shape,preview);
@@ -529,21 +612,42 @@
       }
     }
   }
-  game('slide','拼图小画家','滑块拼画','依次还原两张画。点击空格旁的画片即可移动。数字按从左到右、从上到下排列，空格在右下角。','点空格旁的画片，按 1 到 8 的顺序排列',
+  // Reverse breadth-first search from 012345678. Each row is one distance
+  // layer (4 to 23 moves), with 8 representing the empty cell.
+  const pictures=[
+    '812045367','018352647','028315647','802314675','801342675',
+    '082415367','012635487','025318647','024318675','041832675',
+    '028415367','012635478','025381647','024381675','041632875',
+    '012468375','301852647','085321647','302174685','381402675',
+    '012486375','028615437','025631847','302174658','301472865',
+    '025841367','081652437','025348671','284031675','381602745',
+    '805421367','051682437','025384671','234081675','831602745',
+    '025478316','082617453','305621487','302645781','301457682',
+    '025476318','802617453','825034671','302645871','370481652',
+    '025476381','182057643','305248671','630842715','370451682',
+    '802465371','012467538','308625471','630482715','370451862',
+    '405826371','081572643','351820647','180362754','370412685',
+    '251086437','803671452','235604871','632701548','438710652',
+    '451820367','601358427','217058634','780352164','317508462',
+    '258061374','231065478','560327418','352614807','738421605',
+    '402867531','401628753','285067341','240358617','301256784',
+    '402763851','368172504','857324160','841620735','732480615',
+    '542807613','563802147','065832147','652104783','641358720',
+    '150287346','150687324','621083547','361524807','870235416',
+    '486270315','715208643','307248156','183076524','523801764',
+  ];
+  game('slide','拼图小画家','滑块拼画','点击空格旁的画片即可移动。数字按从左到右、从上到下排列，空格在右下角。','点空格旁的画片，按 1 到 8 的顺序排列',
     [['画家一二','看原画','点击查看完整原画 3 秒，轻点画面可提前返回。'],['调色盘布布','指一格','点击高亮通往答案的下一块拼图。']],
     ['#ffd8ed','#d5d2ff'],ui=>{
-      const b=grid(3,405),sky=[['#8bddff','#fff5bc'],['#6870c7','#f8b5d4']];
-      let cells,steps=0,score=0,level=0,mark=-1,preview=0,last=-1,from=-1,since=-1;
-      function hud(){ui.api.hud('画作 '+(level+1)+'/2','归位 '+cells.filter((v,i)=>i===v&&v!==8).length+'/8','移动 '+steps);}
-      function setup(){
-        cells=range(9);steps=0;mark=-1;since=-1;preview=0;
-        const moves=level?[3,0,3,0,1,2,2,1,0,3,0,1,2,2]:[3,0,1,0,3,2,3,2];
-        for(const d of moves){
-          const i=cells.indexOf(8),j=neighbor(i,d,3);
-          [cells[i],cells[j]]=[cells[j],cells[i]];
-        }
-        hud();
-      }
+      const b=grid(3,405),level=(ui.stage-1)%2;
+      const [sky,cloud,title]=[
+        ['#8bddff','#fff5bc','春日花田'],['#6870c7','#f8b5d4','星空下的约定'],
+        ['#ffa380','#fff6b4','蜜桃日落'],['#3e5192','#6bdcda','海边月光'],
+        ['#e3a4e4','#ffe1ab','紫藤花园'],['#4d497c','#ffb46f','黄昏漫步']
+      ][(ui.stage-1)%6];
+      const cells=pictures[ui.stage-1].split('').map(Number);
+      let steps=0,mark=-1,preview=0,last=-1,from=-1,since=-1;
+      function hud(){ui.api.hud('最短 '+(4+Math.floor((ui.stage-1)/5))+' 步','归位 '+cells.filter((v,i)=>i===v&&v!==8).length+'/8','移动 '+steps);}
       function swap(i){
         if(ui.time<preview){preview=0;return;}
         const j=cells.indexOf(8);
@@ -551,13 +655,12 @@
         [cells[i],cells[j]]=[cells[j],cells[i]];
         from=i;last=j;since=ui.time;steps++;mark=-1;hud();ui.api.sound('tap');
         if(cells.every((v,i)=>v===i)){
-          score+=Math.max(150,860-steps*12);
           ui.burst(240,301);preview=ui.time+2;
-          ui.next(score,level+1,2,'两幅画都完成啦！',()=>{level++;setup();});
+          ui.finish(Math.max(150,860-steps*12),true,'用了 '+steps+' 步还原《'+title+'》！');
         }
       }
       function picture(c){
-        rect(c,0,0,405,405,0,gradient(c,0,405,...sky[level]));
+        rect(c,0,0,405,405,0,gradient(c,0,405,sky,cloud));
         dot(c,327,63,43,level?'#fffbd6':'#ffdf69');
         if(level)dot(c,309,44,37,'#7479c9');
         for(let i=0;i<19;i++)star(c,(21+84*i)%403,(36+43*i)%220,3+i%5,'#fff9cf');
@@ -566,16 +669,16 @@
         }
         dot(c,68,374,290,level?'#9893da':'#a0da77',165);
         dot(c,306,382,280,level?'#7668c4':'#6bce9e',129);
-        for(let i=0;i<19;i++)flower(c,i*25,355+29*Math.sin(i),12+i%4,tones[i%7]);
+        for(let i=0;i<19;i++)flower(c,i*25,355+29*Math.sin(i+ui.stage),12+i%4,tones[(i+ui.chapter)%7]);
         ui.api.pet(c,level?'mint':'peach',130,212,220,'idle',0);
         ui.api.pet(c,level?'peach':'mint',281,244,191,'idle',0);
         flower(c,204,325,32,'#fff8a9');
       }
-      setup();
+      hud();
       return {
         down(x,y){swap(b.at(x,y));},
         key(k){const d=directions.indexOf(k);if(d>=0)swap(neighbor(cells.indexOf(8),(d+2)%4,3));},
-        labels:()=>[level?'星空下的约定':'春日花田',ui.time<preview?'正在欣赏完整画作':'把右下角留空','',''],
+        labels:()=>[title,ui.time<preview?'正在欣赏完整画作':'把右下角留空','',''],
         skill(i){
           if(!i){preview=ui.time+3;ui.notify('轻点画面即可返回','good');}
           else {preview=0;mark=puzzleHint(cells);ui.notify('移动金色边框里的画片','good');}
@@ -599,30 +702,28 @@
       };
     });
 
-  game('lights','萤火点灯节','十字点灯','轻触一盏灯，同时切换自己和上下左右的灯。把所有灯点亮，完成三轮灯会。','点灯会切换十字范围，重复点一次可以还原',
+  game('lights','萤火点灯节','十字点灯','轻触一盏灯，同时切换自己和上下左右的灯。把所有灯点亮即可过关。','点灯会切换十字范围，重复点一次可以还原',
     [['灯笼一二','帮点灯','点击自动完成解法中的一步，每关 1 次。'],['萤火虫布布','萤光指路','点击标出解法里的一盏灯，点亮后继续观察。']],
     ['#363b81','#774e9c'],ui=>{
-      let level=0,n,b,cells,solution,mark,aid,turns,score=0,lit=[],since=-1;
+      let n,b,cells,solution,mark,aid,turns,lit=[],since=-1;
       function toggle(i){
         lit=[i,...range(4).map(d=>neighbor(i,d,n)).filter(j=>j>=0)];
         for(const j of lit)cells[j]=!cells[j];
         if(solution.has(i))solution.delete(i);else solution.add(i);
       }
-      function hud(){ui.api.hud('灯会 '+(level+1)+'/3','亮灯 '+cells.filter(Boolean).length+'/'+cells.length,'点按 '+turns);}
+      function hud(){ui.api.hud('灯阵 '+n+'×'+n,'亮灯 '+cells.filter(Boolean).length+'/'+cells.length,'点按 '+turns);}
       function setup(){
-        n=3+level;b=grid(n,402);cells=b.all.map(()=>true);solution=new Set();
+        n=[3,4,4,4,5,5,5,6,6,6][ui.chapter];b=grid(n,402);cells=b.all.map(()=>true);solution=new Set();
         // Each switch is its own inverse. Track parity to retain a solution after any detour.
-        do {
-          for(const i of shuffle(b.all.slice()).slice(0,[3,6,9][level]))toggle(i);
-        }while(cells.every(Boolean));
+        for(const i of ui.shuffle(b.all.slice()).slice(0,2+ui.chapter+(ui.stage-1)%4))toggle(i);
+        if(cells.every(Boolean))toggle(0);
         turns=0;aid=1;mark=-1;lit=[];hud();
       }
       function press(i){
         toggle(i);since=ui.time;turns++;mark=-1;hud();ui.api.sound('tap');
         if(cells[i])ui.burst(b.x(i),b.y(i));
         if(cells.every(Boolean)){
-          score+=Math.max(90,650-12*turns);
-          ui.next(score,level+1,3,'所有萤火灯都亮了！',()=>{level++;setup();});
+          ui.finish(Math.max(90,650-12*turns),true,'所有萤火灯都亮了！');
         }
       }
       setup();
@@ -645,7 +746,9 @@
             dot(c,x,y,r*1.07,on?'#d97a46':'#8784b9');
             dot(c,x,y,r,on?gradient(c,y-r,2*r,'#fffa90','#ff8e3e'):'#55528b');
             dot(c,x,y,r*.63,on?'#fff4a0':'#6763a2',r*.94);
-            star(c,x,y,r*.45,on?'#fff':'#9994c3');
+            c.save();if(!on)c.globalAlpha=.53;
+            ui.api.face(c,on?0:1,x,y,r*1.36);
+            c.restore();
             if(mark===i){
               rect(c,x-b.d*.44,y-b.d*.44,b.d*.88,b.d*.88,13,null,'#65ffcf',4);
               const u=x+r*.76,v=y-r*.79+3*Math.sin(ui.time*6);
@@ -689,10 +792,22 @@
     }
     c.restore();
   }
-  game('link','点心连连看','点心配对','依次点两个相同点心。连线只能水平或竖直，最多拐两次，可以经过棋盘外圈。清空两盘点心获胜。','依次点相同点心，连线最多拐两次，可以绕外圈',
+  game('link','点心连连看','点心配对','依次点两个相同点心。连线只能水平或竖直，最多拐两次，可以经过棋盘外圈。清空全部点心获胜。','依次点相同点心，连线最多拐两次，可以绕外圈',
     [['饼干一二','找一对','点击标出可以连通的一对点心。'],['甜甜圈布布','换座位','点击重排剩余点心，每关 3 次，无可用组合会自动重排。']],
     ['#ffc8c7','#fff2be'],ui=>{
-      let level=0,cells,b,first=-1,marks=[],route=[],uses,score=0,mistakes=0;
+      let cells,b,first=-1,marks=[],route=[],uses,score=0,mistakes=0;
+      const shift=ui.stage<15?0:ui.stage%4;
+      function settle(){
+        if(!shift)return;
+        const vertical=shift===1,reverse=shift===3;
+        for(let row=0;row<(vertical?b.n:b.rows);row++){
+          const indices=range(vertical?b.rows:b.n).map(i=>vertical?i*b.n+row:row*b.n+i);
+          if(reverse)indices.reverse();
+          const vals=indices.map(i=>cells[i]).filter(v=>v>=0);
+          const gap=indices.length-vals.length;
+          indices.forEach((i,j)=>cells[i]=j<gap?-1:vals[j-gap]);
+        }
+      }
       // Coordinates include a one-cell moat. Each route has either one shared column or one shared row.
       function path(a,z){
         if(a===z||cells[a]<0||cells[a]!==cells[z])return;
@@ -719,7 +834,7 @@
       }
       function mix(){
         const alive=b.all.filter(j=>cells[j]>=0);
-        const vals=shuffle(alive.map(j=>cells[j]));
+        const vals=ui.shuffle(alive.map(j=>cells[j]));
         alive.forEach((j,i)=>cells[j]=vals[i]);
         if(!pair()){
           // The first two occupied cells in row-major order always connect via the clear upper rim.
@@ -729,11 +844,12 @@
         first=-1;marks=[];
       }
       function hud(){
-        ui.api.hud('餐盘 '+(level+1)+'/2','剩余 '+cells.filter(v=>v>=0).length/2+' 对','得分 '+score);
+        ui.api.hud('餐盘 '+b.n+'×'+b.rows,'剩余 '+cells.filter(v=>v>=0).length/2+' 对','得分 '+score);
       }
       function setup(){
-        b=level?grid(6,372,310,6):grid(5,370,310,4);
-        cells=b.all.map(i=>Math.floor(i/2)%(level?8:6));
+        const [cols,rows]=[[4,4],[5,4],[6,4],[6,5],[6,6],[7,6],[7,6],[8,6],[8,7],[8,8]][ui.chapter];
+        b=grid(cols,372,310,rows);
+        cells=b.all.map(i=>Math.floor(i/2)%Math.min(8,5+ui.chapter));
         uses=3;mix();hud();
       }
       function down(x,y){
@@ -749,16 +865,16 @@
         route=p;first=-1;ui.api.sound('good');
         for(const j of [i,a])ui.burst(b.x(j),b.y(j),berry);
         ui.after(.28,()=>{
-          route=[];cells[i]=cells[a]=-1;
+          route=[];cells[i]=cells[a]=-1;settle();
           score+=Math.max(20,80-mistakes*5);mistakes=0;hud();
           if(cells.every(v=>v<0)){
-            ui.next(score,level+1,2,'两盘点心都分完啦！',()=>{level++;setup();});
+            ui.finish(score,true,'这一盘点心都分完啦！');
           }else if(!pair()){mix();ui.notify('没有可连的点心，已自动换座','tap');}
         });
       }
       setup();
       return {
-        down,labels:()=>['第 '+(level+1)+' 盘点心','绕开其他点心，连线配对','',' ×'+uses],
+        down,labels:()=>['第 '+ui.stage+' 盘点心',['绕开其他点心，连线配对','配对后向下掉落','配对后靠右排列','配对后靠左排列'][shift],'',' ×'+uses],
         skill(i){
           if(!i){marks=pair();first=-1;ui.notify('看看金色边框的两块点心','good');}
           else if(uses){mix();uses--;ui.notify('剩余点心重新排好啦','good');}
@@ -775,7 +891,8 @@
             if(cells[i]<0){dot(c,x,y,5,'#fff5db8c');continue;}
             const active=i===first||marks.includes(i);
             tile(c,x,y,b.d-7,active?'#fff0a5':'#fff9ed',active?'#fb8725':'#fff');
-            snack(c,x,y,b.d-6,cells[i]);
+            snack(c,x-b.d*.07,y-b.d*.04,b.d*.79,cells[i]);
+            ui.api.face(c,cells[i]%2,x+b.d*.19,y+b.d*.19,b.d*.37);
           }
           for(let j=1;j<route.length;j++){
             const pos=([x,y])=>[clamp(b.l+(x+.5)*b.d,21,459),clamp(b.t+(y+.5)*b.d,b.t-22,b.t+h+20)];

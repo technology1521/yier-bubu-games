@@ -3,8 +3,15 @@
   'use strict';
   const TAU = 2 * Math.PI, {sin, cos, hypot, abs, floor, min, max, round} = Math;
   const limit = (n,a,b) => max(a,min(b,n));
-  const rand = (a,b) => a+Math.random()*(b-a);
-  const choice = a => a[floor(Math.random()*a.length)];
+  const palettes=[
+    ['#aedecc','#eef5a7'],['#d0d5ff','#ffe3e9'],['#ffcfaa','#fff0cd'],
+    ['#80d1d9','#b4eada'],['#d7ebff','#c6d7ec']
+  ];
+  function challenge(api){
+    const stage=api.level,rank=(stage-1)/99,chapter=floor((stage-1)/10);
+    return {stage,rank,chapter,finale:stage%10===0,theme:palettes[chapter%5],
+      rand:(a,b)=>a+api.random()*(b-a),choice:list=>list[floor(api.random()*list.length)]};
+  }
   const ink = '#64413d', paper = '#fffbed', gold = '#ffce4a', coral = '#ed6d72';
   const jumps = [' ','Enter','ArrowUp','w','W'];
   const dirKeys = {ArrowRight:0,ArrowDown:1,ArrowLeft:2,ArrowUp:3,d:0,s:1,a:2,w:3};
@@ -57,10 +64,6 @@
     oval(c,x,y,60*k,14*k,f);
     dot(c,x-24*k,y-8*k,17*k,f); dot(c,x,y-16*k,26*k,f); dot(c,x+25*k,y-6*k,18*k,f);
   }
-  function face(c,x,y,scale,color=ink){
-    dot(c,x-5*scale,y,1.5*scale,color); dot(c,x+5*scale,y,1.5*scale,color);
-    c.beginPath(); c.arc(x,y+scale,2.5*scale,.22,Math.PI-.22); paint(c,null,color,1.4*scale);
-  }
   function flower(c,x,y,r,f){
     for(let i=0;i<5;i++) dot(c,x+r*cos(i*TAU/5),y+r*sin(i*TAU/5),r*.78,f);
     dot(c,x,y,r*.8,gold);
@@ -70,7 +73,7 @@
     return {
       burst(x,y,color=gold,n=9){
         for(let i=0;i<n;i++){
-          const a=TAU*i/n, s=rand(42,130);
+          const a=TAU*i/n, s=42+(i*53%88);
           bits.push({x,y,vx:s*cos(a),vy:s*sin(a)-52,ttl:.52, color});
         }
       },
@@ -110,6 +113,10 @@
 
   // Two friends and a moving constellation. The countdown freezes during upgrades.
   window.register('meadow',api=>{
+    const {stage,rank,chapter,theme,rand,finale}=challenge(api);
+    const mode=(stage-1)%4, duration=stage===1?45:50+chapter*2+(stage%5)*3+(finale?8:0);
+    const formation=['散兵','飞行队','重甲队','双翼夹击'][mode];
+    let serial=0;
     const fx=effects(), hud=report(api), p={x:240,y:320}, ally={x:192,y:350};
     let t=0, done=false, hp=6, immune=0, spawn=0, cd=0, buddyCd=1, kills=0;
     let level=1, xp=0, need=6, menu=false, pointer=null, mult=1, orbit=0, rate=.39;
@@ -129,9 +136,13 @@
       ['布布抱抱','恢复 3 点体力',()=>hp=min(6,hp+3)]
     ];
     function addEnemy(){
-      const edge=floor(rand(0,4)), heavy=t>13&&Math.random()<.17, fast=!heavy&&t>7&&Math.random()<.23;
-      const m={x:rand(12,468), y:rand(12,628), speed:(fast?95:heavy?38:51)+t*.9,
-        r:heavy?24:fast?11:16,hp:heavy?4:t>40&&!fast?2:1, hue:heavy?'#a282d5':fast?'#fc996e':'#8795da',
+      const edge=mode===3?(floor(serial/10)+2*(serial%2))%4:floor(rand(0,4));
+      serial++;
+      const progress=t/duration,elite=finale&&serial%31===0;
+      const heavy=elite||progress>.22&&api.random()<(mode===2?.26:.14);
+      const fast=!heavy&&progress>.12&&api.random()<(mode===1?.39:.19);
+      const m={x:rand(12,468), y:rand(12,628), speed:((fast?94:heavy?37:50)+progress*50)*(1+.15*rank),
+        r:elite?30:heavy?24:fast?12:16,hp:elite?7:heavy?4:progress>.7&&!fast?2:1, hue:heavy?'#a282d5':fast?'#fc996e':'#8795da',
         flash:0,phase:rand(0,6), lastOrb:-1};
       if(edge%2) m.y=edge===1?-24:664;
       else m.x=edge===0?-24:504;
@@ -152,7 +163,7 @@
       xp++; kills++; fx.burst(m.x,m.y,m.hue,6);
       if(kills%4===1) api.sound('hit');
     }
-    function status(){hud('体力 '+hp+'/6','击退 '+kills,'剩余 '+Math.ceil(max(0,60-t))+' 秒');}
+    function status(){hud('体力 '+hp+'/6','击退 '+kills,'剩余 '+Math.ceil(max(0,duration-t))+' 秒');}
     function upgrade(i){
       if(!menu||slots[i]===undefined) return;
       const a=powers[slots[i]]; a[2](); menu=false; immune=.9; fx.say(a[0],p.x,p.y-30);
@@ -184,7 +195,11 @@
         p.x=limit(p.x+step*u/norm,23,457); p.y=limit(p.y+step*v/norm,28,606);
         ally.x+=dt*7*(limit(p.x-35+sin(t*2)*13,17,463)-ally.x);
         ally.y+=dt*7*(limit(p.y+33+cos(t*2)*9,17,617)-ally.y);
-        if((spawn-=dt)<=0){spawn+=max(.135,.56-.008*t);addEnemy();if(t>36&&Math.random()<.42)addEnemy();}
+        if((spawn-=dt)<=0){
+          spawn+=max(.15,.6-.47*t/duration-.06*rank);
+          addEnemy();
+          if(t>duration*.62&&api.random()<.3+.15*rank)addEnemy();
+        }
         if((cd-=dt)<=0){cd+=rate; fire(p,mult,false);}
         if((buddyCd-=dt)<=0){buddyCd+=.94; fire(ally,1,true);}
         for(const b of shots){
@@ -213,7 +228,7 @@
           }
         }
         mobs=mobs.filter(m=>m.hp>0);status();
-        if(hp<=0||t>=60){
+        if(hp<=0||t>=duration){
           done=true;api.end(10*kills+floor(t)*2,hp>0,hp>0?'一二和布布守住了星星草地！':'坚持了 '+floor(t)+' 秒，击退 '+kills+' 只小怪。');
         }else if(xp>=need){
           xp-=need;need+=4;level++;menu=true;pointer=null;
@@ -221,7 +236,7 @@
         }
       },
       draw(c){
-        sky(c,'#b2e1c2','#d7ecab');
+        sky(c,...theme);
         c.beginPath(); c.moveTo(-40,120); c.bezierCurveTo(700,200,-180,460,530,540);
         paint(c,null,'#f3e8b578',90);
         for(let i=0;i<84;i++){
@@ -237,7 +252,7 @@
           const x=m.x,y=m.y+2*sin(t*5+m.phase),r=m.r,f=m.flash>0?'#fff':m.hue;
           oval(c,x,y+r*.86,r*.84,4,'#51776935');
           for(let i of [-1,1]) oval(c,x+i*r*.56,y-r*.65,r*.29,r*.58,f,'#534576',1.8,i*.45);
-          oval(c,x,y,r,r*.92,f,'#534576',2); face(c,x,y,r/14,'#443763');
+          oval(c,x,y,r,r*.92,f,'#534576',2); api.face(c,r>16?1:0,x,y,r*1.54);
           oval(c,x-r*.37,y-r*.51,r*.24,r*.12,'#fff8',null,1,-.4);
         }
         for(const b of shots){
@@ -260,7 +275,7 @@
         rect(c,15,611,450,21,'#425c50aa',10);
         if(xp>0)rect(c,18,614,444*min(1,xp/need),15,gold,8);
         text(c,'Lv.'+level+'    '+xp+' / '+need,240,622,14,'#fff');
-        if(t<3&&!pointer&&!menu)tag(c,'按住拖动走位，自动发射星星',240,461,268);
+        if(t<3&&!pointer&&!menu)tag(c,formation+' · 拖动走位，坚持 '+duration+' 秒',240,461,288);
         if(menu){
           rect(c,0,0,480,640,'#1d2d4269'); rect(c,36,134,408,374,paper,29,'#fff',4);
           text(c,'升到 '+level+' 级啦！',240,172,26); text(c,'选择一项能力',240,204,16,'#9b6352');
@@ -276,11 +291,15 @@
 
   // A double jump, a buffered landing jump and a forgiving inner hitbox.
   window.register('dash',api=>{
-    const fx=effects(), hud=report(api), ground=452, px=104, target=600;
+    const {stage,rank,chapter,theme,rand,choice,finale}=challenge(api);
+    const fx=effects(), hud=report(api), ground=452, px=104;
+    const target=450+chapter*50+((stage-1)%5)*25+(finale?100:0);
+    const track=(stage-1)%4;
+    let obstacleNumber=0;
     let t=0,dist=0,y=ground,v=0,hops=0,hp=3,immune=0,stars=0,done=false;
     let obstacles=[], treats=[], next=485, buffer=0;
     let flight=0, rescue=true, charge=0, saving=0;
-    function status(){hud('体力 '+hp+'/3','星星 '+stars,floor(dist/16)+' / 600 米');}
+    function status(){hud('体力 '+hp+'/3','星星 '+stars,floor(dist/16)+' / '+target+' 米');}
     function jump(){
       if(done)return;
       if(hops<2){
@@ -290,11 +309,14 @@
       } else if(v>0)buffer=.12;
     }
     function populate(){
-      const pair=dist>1900&&Math.random()<.32, h=choice([35,43,55]);
-      obstacles.push({x:next,h,w:40});
-      if(pair)obstacles.push({x:next+51,h:38,w:40});
-      for(let i=-1;i<=1;i++) treats.push({x:next+48*i+(pair?24:0), y:ground-125+23*abs(i)});
-      next+=rand(305,450)+(pair?75:0);
+      obstacleNumber++;
+      const pair=obstacleNumber>3&&api.random()<(track===1?.6:.2+.15*rank);
+      const h=choice(track===2?[47,59,68]:[35,43,55]);
+      const lift=track===3&&obstacleNumber%3===0;
+      obstacles.push({x:next,h,w:40,side:obstacleNumber%2});
+      if(pair)obstacles.push({x:next+51,h:38,w:40,side:1-obstacleNumber%2});
+      for(let i=-1;i<=1;i++) treats.push({x:next+48*i+(pair?24:0), y:ground-(lift?186:125)+23*abs(i)});
+      next+=rand(314,444)+(pair?75:0)+(lift?86:0)-rank*18;
     }
     status();populate();
     return {
@@ -302,7 +324,7 @@
       update(dt){
         if(done)return;
         t+=dt;immune-=dt;buffer-=dt;fx.tick(dt);flight-=dt;saving-=dt;
-        const step=(235+dist*.011)*dt;
+        const step=(222+rank*42+dist/(target*16)*90)*dt;
         dist=min(target*16,dist+step); next-=step;
         v+=1550*dt; y+=v*dt;
         if(y>=ground){
@@ -338,8 +360,8 @@
         }
       },
       draw(c){
-        sky(c,'#8acfed','#f8e2df');
-        dot(c,376,105,61,'#fff4');dot(c,376,105,46,'#fff4b1');face(c,376,111,1.6);
+        sky(c,...theme);
+        dot(c,376,105,61,'#fff4');dot(c,376,105,46,'#fff4b1');api.face(c,chapter%2,376,105,65);
         for(let i=0;i<10;i++){
           const x=((i*207+650-dist*.12)%720+720)%720-115;
           cloud(c,x,87+i*29,.52+.21*(i%4),'#ffffff97');
@@ -363,7 +385,7 @@
           oval(c,o.x,ground,23,5,'#53678024');
           rect(c,o.x-20,y0+3,40,o.h-3,'#8d79bd',15,'#574675',2);
           for(let i of [-1,1])path(c,[[o.x+10*i,y0+8],[o.x+17*i,y0-5],[o.x+19*i,y0+11]],'#8d79bd','#574675',2);
-          face(c,o.x,y0+o.h*.54,1.3,'#3f345a');
+          api.face(c,o.side,o.x,y0+o.h*.54,29);
           oval(c,o.x-7,y0+10,5,2,'#fffa');
         }
         oval(c,px,ground,26-(ground-y)*.075,6,'#5486a745');
@@ -387,14 +409,15 @@
         fx.draw(c);
         tag(c,'点击跳跃，空中可再跳一次',240,542,253);
         rect(c,52,58,376,12,'#fff9',6);
-        if(dist>0)rect(c,52,58,376*dist/9600,12,'#f58993',6);
-        star(c,52+376*dist/9600,64,15);
+        if(dist>0)rect(c,52,58,376*dist/(target*16),12,'#f58993',6);
+        star(c,52+376*dist/(target*16),64,15);
       }
     };
   });
 
   // Hexagonal grid. Shot and preview share the same swept path and wall bounces.
   window.register('bubble',api=>{
+    const {stage,chapter,theme,choice,finale}=challenge(api);
     const fx=effects(),hud=report(api), hues=['#ed6e89','#5dbaec','#f6bb45','#67c49b','#a284dc'];
     const shades=['#b44967','#3476b8','#c48227','#328c72','#7251ad'];
     const R=21, sx=240,sy=554, edge=20, limitY=491, rows=new Map();
@@ -423,15 +446,25 @@
       }
       return seen;
     }
-    for(let r=0;r<6;r++){
+    const depth=4+floor(chapter/3)+(stage%3===0?1:0)+(finale?1:0);
+    const palette=[0,1,2,3,4].slice(0,3+Number(chapter>=2)+Number(chapter>=6));
+    const allowance=chapter<3?6:5,shape=(stage-1)%5;
+    // Keep one connected top row and a reachable pair at the deepest edge.
+    for(let r=0;r<depth;r++){
+      const width=10-r%2;
+      const inset=shape===0?Number(r===depth-1):shape===1?floor(r*3/depth):0;
       let id;
-      for(let j=0;j<10-r%2;j++){
-        if(!j||j%2===0||Math.random()<.15)id=floor(rand(0,5));
-        if(r<5||(j!==0&&j!==8))rows.set(hash(r,j),{...pos(r,j),id});
+      for(let j=0;j<width;j++){
+        if(j%2===0)id=choice(palette);
+        if(r>0 && (j<inset||j>=width-inset||
+          (shape===2&&r>depth/2&&(j===0||j===1||j===2))||
+          (shape===3&&r>depth/2&&j>=6)||
+          (shape===4&&r===depth-1&&(j===0||j===3||j===7))))continue;
+        rows.set(hash(r,j),{...pos(r,j),id});
       }
     }
-    let current=rows.get(hash(5,4)).id, next=choice(colors());
-    function status(){hud('消除 '+pops,'得分 '+score,'下压前 '+(5-miss)+' 失误');}
+    let current=rows.get(hash(depth-1,4)).id, next=choice(colors());
+    function status(){hud('剩余 '+rows.size,'得分 '+score,'下压前 '+(allowance-miss)+' 失误');}
     function lose(){
       done=true;api.end(score,false,'泡泡碰到警戒线了，共消除 '+pops+' 个。');
     }
@@ -460,7 +493,7 @@
       }else{
         chain=0;api.sound('hit');
         if(tide===3){tide=0;saved=1.2;api.sound('good');}
-        else if(++miss===5){
+        else if(++miss===allowance){
           miss=0;ox+=38;
           for(const a of rows.values())a.y+=38;
           fx.say('泡泡下降啦',240,467,coral);
@@ -473,10 +506,13 @@
       current=ids.includes(next)?next:choice(ids); next=choice(ids);
     }
     function ball(c,x,y,id,r=R){
-      const k=r/R;
+      const k=.53*r/R;
       dot(c,x,y,r,hues[id],shades[id],2);
       oval(c,x,y+r*.67,r*.56,r*.16,'#fff4');
       oval(c,x-r*.38,y-r*.5,r*.28,r*.14,'#fffc',null,1,-.56);
+      api.face(c,id%2,x,y-r*.07,r*1.3);
+      x+=r*.54;y+=r*.52;
+      dot(c,x,y,r*.337,shades[id],paper,1);
       if(id===0){
         dot(c,x-4*k,y-1*k,4.5*k,'#fff');dot(c,x+4*k,y-1*k,4.5*k,'#fff');
         path(c,[[x-8*k,y],[x+8*k,y],[x,y+8*k]],'#fff');
@@ -523,7 +559,7 @@
         if(shot){const hit=advance(shot,dt*840);if(hit!==undefined)settle(shot,hit);}
       },
       draw(c){
-        sky(c,'#c7bff2','#fce4ec');
+        sky(c,...theme);
         for(let i=0;i<21;i++)dot(c,(i*139+15)%480,((i*89+600-t*8)%640+640)%640,6+i%4*4,'#fff2','#fff6',1.8);
         rect(c,18,0,444,limitY,'#ffffff38',18,'#ffffff90',3);
         rect(c,20,0,440,ox+8,'#9e91ca',5);
@@ -563,16 +599,27 @@
 
   // Fifteen by sixteen picnic mat. Buffered turns prevent accidental reversals.
   window.register('snake',api=>{
+    const {stage,rank,chapter,choice,theme,finale}=challenge(api);
     const cols=15, height=16, tile=30, boardY=44, fx=effects(),hud=report(api);
+    const target=12+chapter+((stage-1)%5)+(finale?2:0);
+    // Short separated hedges always leave an open starting lane and space to turn.
+    const fences=[];
+    const hedge=(x,y,vertical)=>{for(let i=0;i<3;i++)fences.push({x:x+(!vertical?i:0),y:y+(vertical?i:0)});};
+    const corners=[[3,2],[9,2],[3,11],[9,11]];
+    for(let i=0;i<min(4,Math.floor(stage/6)+Number(finale));i++){
+      const [x,y]=corners.splice(floor(api.random()*corners.length),1)[0];
+      hedge(x+floor(api.random()*2),y,api.random()>.5);
+    }
+    const wall=(x,y)=>fences.some(b=>x===b.x&&y===b.y);
     const X=x=>30+tile*x,Y=y=>boardY+15+tile*y;
     let body=[{x:6,y:7},{x:5,y:7},{x:4,y:7},{x:3,y:7}],dir=0,queue=[];
     let snack={x:10,y:7}, bonus=null, count=0,score=0, t=0,acc=0,done=false,started=false,anchor=null;
     let tunnel=true, crossing=0, chill=0;
-    function status(){hud('点心 '+count+'/18','得分 '+score,'速度 '+(1+floor(count/3)));}
+    function status(){hud('点心 '+count+'/'+target,'得分 '+score,'速度 '+(1+floor(count/3)));}
     function vacant(){
       const cells=[];
       for(let y=0;y<height;y++)for(let x=0;x<cols;x++)
-        if(!body.some(b=>b.x===x&&b.y===y)&&!(bonus&&bonus.x===x&&bonus.y===y)&&!(snack.x===x&&snack.y===y))cells.push({x,y});
+        if(!wall(x,y)&&!body.some(b=>b.x===x&&b.y===y)&&!(bonus&&bonus.x===x&&bonus.y===y)&&!(snack.x===x&&snack.y===y))cells.push({x,y});
       return choice(cells);
     }
     function turn(n){
@@ -592,13 +639,13 @@
         fx.burst(X(x),Y(y),'#78bc6d',6);api.sound('good');
       }
       const eat=x===snack.x&&y===snack.y;
-      if(x<0||x>=cols||y<0||y>=height||body.slice(0,eat?body.length:-1).some(b=>b.x===x&&b.y===y)){
+      if(x<0||x>=cols||y<0||y>=height||wall(x,y)||body.slice(0,eat?body.length:-1).some(b=>b.x===x&&b.y===y)){
         done=true;api.end(score,false,'一共吃到 '+count+' 份点心，记得提前转弯哦。');return;
       }
       body.unshift({x,y});
       if(eat){
         count++; score+=10;fx.burst(X(x),Y(y),'#ed899b');api.sound('good');
-        if(count===18){status();done=true;api.end(score,true,'一二和布布收集齐了 18 份点心！');return;}
+        if(count===target){status();done=true;api.end(score,true,'一二和布布收集齐了 '+target+' 份点心！');return;}
         if(count%4===0)tunnel=true;
         snack=vacant();
         if(count%3===0){bonus={...vacant(),ttl:6};chill=4;}
@@ -639,15 +686,20 @@
         if(!started)return;
         crossing-=dt;chill-=dt;
         if(bonus&&(bonus.ttl-=dt)<=0)bonus=null;
-        acc+=dt*(chill>0 ? .72:1);const pace=.195-.014*floor(count/3);
+        acc+=dt*(chill>0 ? .72:1);const pace=max(.122,.213-.027*rank-.011*floor(count/3));
         if(acc>=pace){acc-=pace;tick();}
       },
       draw(c){
-        sky(c,'#ffe8be','#ffd4b4');
+        sky(c,...theme);
         rect(c,10,boardY-5,460,490,'#fffbee',16,'#d5986b',2);
         for(let j=0;j<height;j++)for(let i=0;i<cols;i++){
           rect(c,X(i)-14.6,Y(j)-14.6,29,29,(i+j)%2?'#d8edc6':'#c9e7be',4);
           if((i*83+j*37)%27===1)flower(c,X(i),Y(j),3,'#fff8');
+        }
+        for(const b of fences){
+          rect(c,X(b.x)-14,Y(b.y)-14,28,28,'#926952',8,'#724935',2);
+          rect(c,X(b.x)-13,Y(b.y)-14,26,20,'#5c9e71',8,'#396745',1.5);
+          flower(c,X(b.x),Y(b.y)-4,4,'#ffedaf');
         }
         for(let i=1;i<body.length;i++){
           const a=body[i-1],b=body[i];
@@ -657,7 +709,7 @@
         }
         body.slice(1,-1).forEach((b,i)=>{
           dot(c,X(b.x),Y(b.y),12,i%2?'#ffe5ae':'#ffc888','#af6143',1.6);
-          dot(c,X(b.x)-3,Y(b.y)-4,2.5,'#fff8');
+          api.face(c,i%2,X(b.x),Y(b.y),20);
         });
         const tail=body[body.length-1],h=body[0];
         api.pet(c,'mint',X(tail.x),Y(tail.y),35,'happy',t);
@@ -671,7 +723,7 @@
         skills(c,21,crossing>0?'破土穿墙':tunnel?'穿墙就绪':'穿墙 '+count%4+'/4',
           chill>0?'冰瓜减速 '+Math.ceil(chill)+' 秒':bonus?'星星剩 '+Math.ceil(bonus.ttl)+' 秒':'冰瓜 '+count%3+'/3',
           crossing>0||tunnel,chill>0);
-        if(!started)tag(c,'轻扫屏幕或点击方向键出发',240,367,255);
+        if(!started)tag(c,fences.length?'轻扫出发，绕开花篱和队尾':'轻扫屏幕或点击方向键出发',240,367,255);
         controls.forEach((d,i)=>{
           const x=93+98*i,y=582,active=started&&dir===d;
           rect(c,x-42,y-32,84,70,'#b67755',18);
@@ -686,8 +738,11 @@
 
   // Falling pancakes are clipped to the overlap. Perfect placements restore width.
   window.register('stack',api=>{
-    const hud=report(api), fx=effects(), goal=20, base=515,step=24;
-    const tower=[{x:240,w:218,y:base,flavor:0}];
+    const {stage,rank,chapter,theme,finale}=challenge(api);
+    const hud=report(api), fx=effects(), base=515,step=24;
+    const goal=14+chapter+((stage-1)%5)+(finale?2:0);
+    const width=226-round(40*rank), pattern=(stage-1)%4;
+    const tower=[{x:240,w:width,y:base,flavor:chapter%4}];
     let t=0,score=0,perfect=0,combo=0,scroll=0,done=false,moving, scraps=[];
     let butter=true, caught=0, plated=0;
     const top=()=>tower[tower.length-1], count=()=>tower.length-1;
@@ -695,8 +750,9 @@
     function status(){hud('层数 '+count()+'/'+goal,'得分 '+score,'完美 '+perfect);}
     function reset(){
       const spread=(480-top().w)/2-13;
-      moving={x:240+(count()%2?spread:-spread),y:top().y-154,dir:count()%2?-1:1,w:top().w,
-        flavor:floor((count()+1)/3)%4,v:0};
+      const dir=pattern===3?(api.random()>.5?1:-1):count()%2?-1:1;
+      moving={x:240-spread*dir,y:top().y-154,dir,w:top().w,
+        flavor:(floor((count()+1)/3)+chapter)%4,v:0};
     }
     function drop(){
       if(done||moving.v)return;
@@ -722,7 +778,7 @@
         a.x=under.x;perfect++;combo++;
         if(combo%3===0){
           const old=a.w;
-          a.w=max(old,min(old+22,218,2*min(a.x-13,467-a.x)));
+          a.w=max(old,min(old+22,width,2*min(a.x-13,467-a.x)));
           fx.say('连中三次，松饼变大！',a.x,a.y+scroll-38);
         }else fx.say('完美对齐！',a.x,a.y+scroll-38);
         fx.burst(a.x,a.y+scroll-8);score+=20+5*min(6,combo);api.sound('good');
@@ -733,7 +789,7 @@
         score+=10;api.sound('hit');
       }
       tower.push(a);status();
-      if(count()>=goal){done=true;api.end(score,true,'叠满 20 层，完美对齐 '+perfect+' 次！');return;}
+      if(count()>=goal){done=true;api.end(score,true,'叠满 '+goal+' 层，完美对齐 '+perfect+' 次！');return;}
       reset();
     }
     function cake(c,b,y){
@@ -749,6 +805,7 @@
       if(w>52){
         oval(c,x-w*.28,y-6,w*.09,2,'#fff7dc');
         if(b.flavor===1)oval(c,x+11,y-6,7,4,'#f46c81');
+        api.face(c,b.flavor%2,x,y+3,18);
       }
     }
     status();reset();
@@ -764,7 +821,8 @@
         });
         if(!moving.v){
           const bound=moving.w/2+13;
-          moving.x+=moving.dir*(148+count()*8)*dt;
+          const pulse=pattern===1?1+.19*sin(t*4):pattern===2&&count()%2?.8:1;
+          moving.x+=moving.dir*(135+rank*53+count()*5)*pulse*dt;
           if(moving.x<bound||moving.x>480-bound){
             moving.dir*=-1;moving.x=limit(moving.x,bound,480-bound);
           }
@@ -774,10 +832,10 @@
         }
       },
       draw(c){
-        sky(c,'#ffdebf','#fff4cf');
+        sky(c,...theme);
         for(let i=0;i<10;i++)rect(c,i*54,0,26,640,'#fff3');
         rect(c,38,74,404,363,'#fef6e2',30,'#cf8862',5);
-        rect(c,52,88,376,335,'#afe0e8',22);
+        rect(c,52,88,376,335,theme[0],22);
         cloud(c,128+20*sin(t*.3),177,.85,'#fff9');cloud(c,345+18*cos(t*.25),235,.89,'#fff9');
         rect(c,231,85,18,345,'#fff5db');
         rect(c,50,284,380,16,'#fff5db');
@@ -814,7 +872,7 @@
           cloud(c,x,555,.75,'#fffded');
           api.pet(c,id,x,507+4*sin(t*3+x),84,pose,t);
         }
-        tag(c,'点击落下松饼，连中三次可加宽',240,602,288);
+        tag(c,['左右交替','忽快忽慢','交替变速','随机来向'][pattern]+' · 叠满 '+goal+' 层过关',240,602,288);
         const chef=(count()+1)%3===0;
         skills(c,24,chef?'厨师自动对齐':plated>0?'完美装盘':'对齐加成 '+count()%3+'/3',
           caught>0?'黄油接住啦':butter?'黄油救场 ×1':'黄油已用',chef||plated>0,butter||caught>0);

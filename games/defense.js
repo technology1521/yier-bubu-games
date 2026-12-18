@@ -4,7 +4,6 @@
   const clamp = (v, l, h) => Math.min(h, Math.max(l, v));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const point = ([x,y]) => ({ x, y });
-  const lawn = '#a9dc89', grove = '#f4c485';
 
   function fill(c, color, border, width = 2) {
     c.fillStyle = color;
@@ -122,7 +121,7 @@
       }
     }
   }
-  function bug(c, e, t) {
+  function bug(c, e, t, api) {
     const r = [16,13,21,28][e.form], slow = e.slow > 0;
     const color = slow ? '#75cfe8' : ['#8969b6','#ee729b','#6274ae','#9357a1'][e.form];
     const y = e.y - 3 + Math.sin(t*11+e.phase) * 2;
@@ -150,11 +149,7 @@
     } else {
       oval(c,-r*.28,-r*.55,r*.25,r*.1,'#ffffff88',null,0,-.25);
     }
-    for (const side of [-1,1]) {
-      disk(c,side*r*.34,1,r*.23,paper);
-      disk(c,side*r*.31,2,r*.115,ink);
-    }
-    line(c,[[-3,r*.4],[0,r*.27],[3,r*.4]],ink,2);
+    api.face(c,e.form%2,0,r*.06,1.45*r);
     c.restore();
     if (e.hp < e.max || e.form === 3) health(c,e.x,y-r-10,r*1.8,e.hp/e.max,'#ff7373');
   }
@@ -163,45 +158,96 @@
     if (f > 0) box(c,x-w/2+1,y+1,(w-2)*f,3,2,color);
   }
 
-  // The same sampled curve drives both distance-based movement and road artwork.
-  const road = [[-24,105]];
-  function bend(cx,cy,x,y) {
-    const [x0,y0] = road[road.length-1];
-    for (let i = 1; i <= 16; i++) {
-      const a = i/16, b = 1-a;
-      road.push([b*b*x0+2*a*b*cx+a*a*x,b*b*y0+2*a*b*cy+a*a*y]);
+  // These control points produce the road, tower sites, entrance and basket together.
+  // Turns stay outside the buildable strips even in the narrow valley layouts.
+  function layout(level,random) {
+    const flip=level%2===0,vertical=(level-1)%4>=2;
+    const shape=Math.floor((level-1)/4)%5;
+    function project(x,y) {
+      if(flip)x=480-x;
+      return vertical?[525-y,285+(x-240)*.86]:[x,y];
     }
+    const rows=[99+random()*10,224+random()*15,350+random()*12,468+random()*8];
+    const turn=[425,57,425].map((x,i)=>{
+      const pinch=shape===i+1||shape===4;
+      return x+(i===1?1:-1)*((pinch?42:0)+random()*20);
+    });
+    const road=[],paths=[];
+    const add=(x,y)=>road.push(project(x,y));
+    add(-24,rows[0]);
+    for(let i=0;i<3;i++){
+      const y=rows[i],bottom=rows[i+1],mid=(y+bottom)/2,sign=i===1?-1:1;
+      const corner=turn[i],start=corner-sign*60;
+      add(start,y);
+      for(let n=1;n<=24;n++){
+        const a=Math.PI*n/24;
+        add(start+sign*60*Math.sin(a),mid-(mid-y)*Math.cos(a));
+      }
+      const first=i===1?corner+66:90,last=i===1?375:corner-66;
+      for(let k=0;k<3;k++)paths.push(project(first+(last-first)*k/2+random()*10-5,mid));
+    }
+    add(82,rows[3]);
+    const roadD=[0];
+    for(let i=1;i<road.length;i++)roadD.push(roadD[i-1]+dist(point(road[i]),point(road[i-1])));
+    function roadAt(d) {
+      let i=1;
+      while(i<road.length-1&&d>roadD[i])i++;
+      const [x,y]=road[i-1],[x2,y2]=road[i];
+      const f=clamp((d-roadD[i-1])/(roadD[i]-roadD[i-1]),0,1);
+      return {x:x+f*(x2-x),y:y+f*(y2-y),angle:Math.atan2(y2-y,x2-x)};
+    }
+    return {road,paths,roadAt,roadEnd:roadD[roadD.length-1],basket:project(76,rows[3]),guard:project(44,rows[3]-34)};
   }
-  road.push([335,105]);
-  bend(420,105,420,170);
-  bend(420,234,335,234);
-  road.push([142,234]);
-  bend(58,234,58,297);
-  bend(58,360,142,360);
-  road.push([305,360]);
-  bend(380,360,380,412);
-  bend(380,465,305,465);
-  road.push([84,465]);
-  const roadD = [0];
-  for (let i = 1; i < road.length; i++) {
-    roadD.push(roadD[i-1]+dist(point(road[i]),point(road[i-1])));
-  }
-  const roadEnd = roadD[roadD.length-1];
-  function roadAt(d) {
-    let i = 1;
-    while (i < road.length-1 && d > roadD[i]) i++;
-    const [x,y] = road[i-1], [x2,y2] = road[i];
-    const f = clamp((d-roadD[i-1]) / (roadD[i]-roadD[i-1]),0,1);
-    return { x:x+f*(x2-x), y:y+f*(y2-y), angle:Math.atan2(y2-y,x2-x) };
-  }
-  const paths = [[83,170],[190,170],[299,170],[148,297],[254,297],[361,297],[146,412],[251,412],[438,410]];
   const lanes = [84,188,292,396];
   const rows = [264,330,396,462];
+  const regions=[
+    ['春风坡','#c2eaa4','#a9dc89'],['蜜橘园','#ffe59c','#f4c485'],
+    ['海盐湾','#bbf0f0','#8bdbc9'],['樱花坂','#ffe0e2','#e9b3cd'],
+    ['星光谷','#d0c7fb','#aaa3e7'],['薄荷岛','#ceefd7','#80d5b8'],
+    ['枫糖林','#ffe1a7','#e8ab79'],['蓝莓湖','#c9e6ff','#95bddd'],
+    ['月桂山','#e5ecbb','#aaca8b'],['雪绒镇','#e5f6ff','#c4def4'],
+    ['桃子岭','#ffe0bf','#ffb3a2'],['彩虹桥','#ffe4ad','#a7dce6']
+  ];
+  function campaign(api,orchard){
+    const stage=api.level, chapter=Math.floor((stage-1)/25), local=(stage-1)%25;
+    const rank=chapter/11, hard=local%5===4, finale=local===24;
+    const formation=local%5;
+    const total=stage===1?5:Math.min(8,4+Math.floor(chapter/4)+(hard?1:0)+(finale?1:0));
+    const fronts=[0,1,2,3];
+    for(let k=3;k>0;k--){
+      const i=Math.floor(api.random()*(k+1));
+      [fronts[k],fronts[i]]=[fronts[i],fronts[k]];
+    }
+    const waves=Array.from({length:total},(_,wave)=>{
+      const depth=wave/(total-1), boss=wave===total-1;
+      const size=(orchard?7:6)+Math.round(depth*8+rank*3)+(hard?1:0);
+      const army=Array.from({length:size},(_,j)=>{
+        // Fronts shift between waves. A regular opening gives time to cover four lanes.
+        const group=Math.floor(j/4),packed=formation===2&&wave>0;
+        const lane=fronts[(wave+(packed?Math.floor(j/2):j+group))%4];
+        const roll=api.random();
+        let form=0;
+        if (wave>0 || (chapter>=2&&j>3)) {
+          const armor=(formation===3?.34:.12)+depth*.1;
+          const sprint=formation===1?.53:.25;
+          form=roll<armor?2:roll<armor+sprint?1:0;
+        }
+        if (boss && (j===Math.floor(size/2)||(finale&&j===size-3)))form=3;
+        else if (hard && wave===total-2 && j===4)form=3;
+        return {form,lane};
+      });
+      return army;
+    });
+    const titles=['巡游','疾飞','集群','重甲','首领'];
+    const theme=regions[(chapter+(orchard?1:0))%regions.length];
+    return {waves,theme,title:theme[0]+' · '+(finale?'双首领':titles[formation]),rank,hard,formation,chapter};
+  }
 
-  function terrain(c, orchard) {
+  function terrain(c, orchard, map, theme) {
+    const {road,roadAt,roadEnd,basket}=map;
     const sky = c.createLinearGradient(0,0,0,535);
-    sky.addColorStop(0,orchard ? '#ffe59c' : '#c2eaa4');
-    sky.addColorStop(1,orchard ? grove : lawn);
+    sky.addColorStop(0,theme[1]);
+    sky.addColorStop(1,theme[2]);
     c.fillStyle = sky;
     c.fillRect(0,0,480,640);
     for (let i=0;i<75;i++) {
@@ -249,6 +295,8 @@
       }
       // Gingham picnic blanket and a fruit basket.
       c.save();
+      c.translate(basket[0]-76,basket[1]-465);
+      c.save();
       c.translate(65,465);
       c.rotate(-.15);
       box(c,-42,-26,84,54,10,'#ff9097',paper,3);
@@ -260,6 +308,7 @@
       box(c,51,454,55,27,9,'#da8944',ink,3);
       box(c,48,453,61,9,4,honey,ink,2);
       for (let i=0;i<4;i++) line(c,[[60+12*i,466],[63+12*i,476]],'#f3b265',4);
+      c.restore();
     }
     for (const s of [-1,1]) {
       const x = s<0 ? 1 : 479;
@@ -286,15 +335,20 @@
         ? {name:'蜜蜂布布',skill:'产蜜治疗',tip:'产蜜并治疗伙伴',cost:40,delay:6,bg:'#fff0b7',edge:'#bb843c'}
         : {name:'辣椒一二',skill:'爆破灼烧',tip:'范围爆破并灼烧',cost:60,range:133,delay:1.33,damage:25,bg:'#ffdece',edge:'#bd5244'}
     ];
-    const pads = orchard ? rows.flatMap(y=>lanes.map((x,lane)=>({ x,y,lane }))) : paths.map(point);
-    const levels = orchard
-      ? ['00000000','0102001000','001021001210','11020120120210','0121210311202102']
-      : ['000000','000110020','00112012001','0211002112201','0122110213211022'];
-    const waves = levels.map((set,i)=>Array.from(set,(n,j)=>({
-      form:Number(n), lane:(i+j*3+Math.floor(j/4)*2+1)%4
-    })));
+    const {waves,theme,title,rank,hard,formation,chapter}=campaign(api,orchard);
+    const map=orchard?{}:layout(api.level,api.random);
+    const {roadAt,roadEnd}=map;
+    const pads=orchard?rows.flatMap(y=>lanes.map((x,lane)=>({x,y,lane}))):map.paths.map(point);
+    const initial=orchard?12+waves[0][0].lane:0;
+    // The back row always stays available. Bloom sites attack and produce honey faster.
+    if(api.level>1){
+      const sites=pads.filter((p,i)=>i!==initial&&(!orchard||p.y!==462));
+      for(let i=0;i<2;i++)sites.splice(Math.floor(api.random()*sites.length),1)[0].bloom=true;
+      const rocks=(chapter>=4?1:0)+(hard||formation===2?1:0);
+      for(let i=0;i<rocks;i++)sites.splice(Math.floor(api.random()*sites.length),1)[0].rock=true;
+    }
     const enemies=[], shots=[], effects=[];
-    let cash=orchard?110:90, hearts=5, points=0, wave=0, next=0, countdown=0;
+    let cash=(orchard?110:90)+(hard?20:0), hearts=5, points=0, wave=0, next=0, countdown=0;
     let speed=1, playing=false, finished=false, rest=0, t=0, charge=0, income=0;
     let card=0, selected=null, dragging=null, hint='', hintTime=0, lastHUD='', backdrop=null;
     let soundAfter=0, storm=0;
@@ -304,9 +358,9 @@
         max:kind===2?220:125, wait:kind===2 && orchard ? 5 : 0, fire:0, flash:0
       };
     }
-    place(pads[orchard?13:0],0);
+    place(pads[initial],0);
     function hud() {
-      const row = ['爱心 '+hearts,'蜂蜜 '+cash,'波次 '+(wave+1)+'/5'];
+      const row = ['爱心 '+hearts,'蜂蜜 '+cash,'波次 '+(wave+1)+'/'+waves.length];
       const key=row.join('/');
       if (lastHUD!==key) {
         api.hud(...row);
@@ -340,9 +394,10 @@
         : '守到了第 '+(wave+1)+' 波，下次试试搭配减速。');
     }
     function spawn({form,lane}) {
-      const base = (orchard ? [30,45,64,83,107] : [32,52,76,104,137])[wave];
-      const hp = Math.round(base * [1,.77,1.7,4.1][form]);
-      const velocity = (orchard?29+wave*2.3:73+wave*5) * [1,1.45,.8,.72][form];
+      const depth=wave/(waves.length-1);
+      const base=(orchard?30+77*depth:32+105*depth)*(1+rank*.34+(hard?.08:0));
+      const hp=Math.round(base*[1,.77,1.7,4.1][form]);
+      const velocity=(orchard?29+depth*9:73+depth*20)*(1+rank*.12)*[1,1.45,.8,.72][form];
       const pos = orchard ? {x:lanes[lane],y:74} : roadAt(0);
       enemies.push({...pos,lane,form,hp,max:hp,velocity,d:0,flash:0,slow:0,stun:0,burn:0,phase:next*8,bite:.3});
     }
@@ -415,7 +470,7 @@
       if (orchard && u.kind===2) {
         const n=10+4*(u.level-1);
         cash+=n;
-        u.wait=config.delay;
+        u.wait=config.delay*(p.bloom?.8:1);
         u.fire=.25;
         burst(p,honey,'蜜 +'+n);
         for (const ally of pads) {
@@ -443,7 +498,7 @@
           level:u.level,delay:i*.10,stun,source:p,range:orchard?0:reach(u),hits:0});
       }
       u.fire=rapid?.34:.19;
-      u.wait=config.delay;
+      u.wait=config.delay*(p.bloom?.8:1);
     }
     function shoot(s,dt) {
       const {kind,damage,level}=s;
@@ -518,7 +573,7 @@
       countdown-=dt;
       if (next<waves[wave].length && countdown<=0) {
         spawn(waves[wave][next++]);
-        countdown=(orchard?1.47:1.19)-wave*.108;
+        countdown=((orchard?1.47:1.19)-wave/(waves.length-1)*.43)*(formation===2&&next%2?.6:1)*(1-rank*.08);
       }
       for (const e of enemies) walk(e,dt);
       if (hearts===0) return finish(false);
@@ -596,6 +651,7 @@
       return pads.find(p=>orchard ? Math.abs(p.x-x)<47 && Math.abs(p.y-y)<33 : Math.hypot(p.x-x,p.y-y)<34);
     }
     function choose(p) {
+      if (p?.rock) return tell('岩石占位，试试金色花位');
       if (!p || p.unit) {
         selected=p && p!==selected?p:null;
         api.sound('tap');
@@ -652,6 +708,12 @@
     }
     function drawUnit(c,p) {
       const u=p.unit;
+      if(p.rock){
+        oval(c,p.x,p.y+5,24,17,'#9b9ca6',ink,2);
+        oval(c,p.x-4,p.y-3,13,7,'#ccced5');
+        return;
+      }
+      if(p.bloom)flower(c,p.x,p.y,18,'#ffe570');
       const focus=p===selected || (dragging && at(dragging.x,dragging.y)===p);
       if (focus) disk(c,p.x,p.y,30,'#ffdf5599','#fffceb',4);
       if (!u) {
@@ -718,7 +780,7 @@
       if (hintTime>0) msg=hint;
       else if (selected) msg=cards[selected.unit.kind].name+' '+selected.unit.level+' 级'+(orchard?'  耐久 '+selected.unit.hp:' · '+cards[selected.unit.kind].skill);
       else if (rest>0) msg='第 '+(wave+1)+' 波将在 '+Math.ceil(rest)+' 秒后到来';
-      else if (!playing) msg=orchard?'点 ＋ 布阵，守住下方栅栏':'点 ＋ 建塔，守住野餐篮';
+      else if (!playing) msg=api.level===1?(orchard?'点 ＋ 布阵，守住下方栅栏':'点 ＋ 建塔，守住野餐篮'):title+'　金花位加速';
       else msg='第 '+(wave+1)+' 波   ·   剩余 '+(waves[wave].length-next+enemies.length)+' 只小虫';
       label(c,msg,25,28,17,ink,'left');
       if (orchard) {
@@ -726,8 +788,8 @@
         box(c,330,10,136,35,14,ready?'#4dbaae':'#d4eef0','#5a9493',1.8);
         label(c,ready?'释放阵雨':'阵雨 '+Math.floor(charge)+'%',398,27,16,ready?'white':'#356a72');
       } else {
-        for (let i=0;i<5;i++) {
-          const x=342+i*25;
+        for (let i=0;i<waves.length;i++) {
+          const x=455-(waves.length-1-i)*21;
           disk(c,x,27,9,i<wave?'#7ec998':i===wave?honey:'#e6dac5',i===wave?ink:'#b3a07c',1.5);
           if (i<wave) line(c,[[x-4,27],[x-1,30],[x+4,24]],paper,2);
         }
@@ -778,21 +840,23 @@
         const b=backdrop.getContext('2d');
         b.scale(2,2);
         b.lineCap=b.lineJoin='round';
-        terrain(b,orchard);
+        terrain(b,orchard,map,theme);
       }
       if (backdrop) c.drawImage(backdrop,0,0,480,640);
-      else terrain(c,orchard);
+      else terrain(c,orchard,map,theme);
       if (orchard && next<waves[wave].length) {
         const x=lanes[waves[wave][next].lane], y=77+Math.sin(t*5)*3;
         disk(c,x,y,16,'#ff966c',ink,2);
         line(c,[[x-7,y-2],[x,y+5],[x+7,y-2]],paper,4);
       } else if (!orchard) {
         c.save();
-        api.pet(c,'mint',44,431,46,rest>0?'happy':'idle',t);
+        api.pet(c,'mint',...map.guard,46,rest>0?'happy':'idle',t);
         c.restore();
         for (let i=0;i<3;i++) {
-          const x=(t*28+i*18)%54;
-          line(c,[[x-3,99],[x+3,105],[x-3,111]],'#b7754c',3);
+          const p=roadAt(23+(t*28+i*18)%54);
+          c.save(); c.translate(p.x,p.y); c.rotate(p.angle);
+          line(c,[[-3,-6],[3,0],[-3,6]],'#b7754c',3);
+          c.restore();
         }
       }
       if (selected && !orchard) {
@@ -800,7 +864,7 @@
       }
       for (const p of pads) drawUnit(c,p);
       for (const e of enemies) if (e.hp>0) {
-        bug(c,e,t);
+        bug(c,e,t,api);
         ailment(c,e,t,orchard);
       }
       drawEffects(c);

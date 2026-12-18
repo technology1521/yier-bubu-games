@@ -9,11 +9,12 @@
   <meta property="og:image" content="https://technology1521.github.io/yier-bubu-games/preview.jpg">
   <title>一二布布游乐园</title>
   <link rel="icon" href="art/yier-jump.webp">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
+      <symbol id="ico-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
       <symbol id="ico-play" viewBox="0 0 24 24"><path d="M6 5Q6 1 10 3L21 10Q24 12 21 14L10 21Q6 23 6 19Z" fill="currentColor" stroke="none"/></symbol>
       <symbol id="ico-star" viewBox="0 0 24 24"><path d="M10 3Q12 0 14 3L16.1 7.2L21 8Q24 8.6 22 11L18.3 14.8L19 20Q19.4 23 16.6 21.5L12 19L7.4 21.5Q4.6 23 5 20L5.7 14.8L2 11Q0 8.6 3 8L7.9 7.2Z"/></symbol>
       <symbol id="ico-heart" viewBox="0 0 24 24"><path d="M12 21C10 20 2 14 2 8.6C2 3.3 8.6 1 12 6.1C15.4 1 22 3.3 22 8.6C22 14 14 20 12 21Z"/></symbol>
@@ -67,12 +68,16 @@
       <div class="bar">
         <button class="round" id="home" aria-label="返回大厅"><svg class="back"><use href="#ico-arrow"/></svg></button>
         <h2 id="title"></h2>
-        <button id="inviteFriend" hidden><svg><use href="#ico-players"/></svg>邀请好友</button>
         <button class="round audio"></button>
         <button class="round" id="inGameBook" aria-label="角色技能"><img src="art/roles/star.webp" alt=""></button>
         <button class="round" id="retry" aria-label="重新开始"><svg><use href="#ico-retry"/></svg></button>
         <button class="round" id="pause" aria-label="暂停游戏"><svg><use href="#ico-pause"/></svg></button>
       </div>
+      <div id="gameMenu">
+        <button id="chooseLevel"><span id="levelLabel"></span><span>选关 ›</span></button>
+        <button id="inviteFriend"><svg><use href="#ico-players"/></svg>邀请好友</button>
+      </div>
+      <div id="raceBar" hidden><span id="raceLabel"></span><span id="rivalStatus"></span><button id="forfeit">认输</button></div>
       <div id="hud"><b></b><b></b><b></b></div>
       <div id="stage">
         <canvas width="960" height="1280" tabindex="0"></canvas>
@@ -88,6 +93,7 @@
               <small id="copyNotice" role="status">首局你执黑先手，请保持房间打开</small>
             </div>
             <button id="retryDuel" class="primary" hidden>重新连接</button>
+            <button id="readyRace" class="primary" hidden>准备好了</button>
             <button id="cancelDuel">返回人机对战</button>
           </div>
         </div>
@@ -106,6 +112,23 @@
       <p id="hint"></p>
     </div>
   </section>
+  <dialog id="levels" aria-labelledby="levelName">
+    <div class="paper">
+      <div class="bookHead">
+        <img id="levelMascot" alt="">
+        <div><small id="levelTotal"></small><h2 id="levelName"></h2></div>
+        <button id="closeLevels" class="round" aria-label="关闭选关">×</button>
+      </div>
+      <progress id="levelTrack" value="0" max="100" aria-label="过关进度"></progress>
+      <div id="sections">
+        <button id="prevSection" class="round" aria-label="前 20 关"><svg class="back"><use href="#ico-arrow"/></svg></button>
+        <strong id="levelSection" aria-live="polite"></strong>
+        <button id="nextSection" class="round" aria-label="后 20 关"><svg><use href="#ico-arrow"/></svg></button>
+      </div>
+      <div id="levelGrid"></div>
+      <button class="primary" id="jumpNext"></button>
+    </div>
+  </dialog>
   <dialog id="book" aria-labelledby="bookTitle">
     <div class="paper">
       <div class="bookHead">
@@ -122,18 +145,19 @@
     </div>
   </dialog>
   <noscript>请开启 JavaScript 来玩游戏。</noscript>
-  <script src="covers.js?v=3"></script>
+  <script src="covers.js?v=6"></script>
   <script src="scenes.js?v=2"></script>
   <script src="roles.js"></script>
   <script src="clears.js?v=1"></script>
-  <script src="duel.js?v=1"></script>
-  <script src="park.js?v=5"></script>
-  <script src="games/defense.js?v=2"></script>
-  <script src="games/puzzle.js?v=2"></script>
-  <script src="games/arcade.js?v=2"></script>
-  <script src="games/motion.js?v=3"></script>
-  <script src="games/brain.js?v=3"></script>
-  <script src="games/field.js?v=4"></script>
+  <script src="duel.js?v=6"></script>
+  <script src="campaign.js?v=6"></script>
+  <script src="park.js?v=6"></script>
+  <script src="games/defense.js?v=6"></script>
+  <script src="games/puzzle.js?v=6"></script>
+  <script src="games/arcade.js?v=6"></script>
+  <script src="games/motion.js?v=6"></script>
+  <script src="games/brain.js?v=6"></script>
+  <script src="games/field.js?v=6"></script>
   <script>window.openPark()</script>
 </body>
 </html>
