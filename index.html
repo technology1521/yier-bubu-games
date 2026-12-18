@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fff9ef">
+  <meta name="description" content="和一二布布一起守野餐、闯果园、收集星星！10 款免费小游戏，手机和电脑打开就能玩。">
+  <meta property="og:title" content="一二布布游乐园 · 10 款小游戏">
+  <meta property="og:image" content="https://technology1521.github.io/yier-bubu-games/preview.jpg">
+  <title>一二布布游乐园</title>
+  <link rel="icon" href="art/yier-jump.webp">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="ico-play" viewBox="0 0 24 24"><path d="M6 5Q6 1 10 3L21 10Q24 12 21 14L10 21Q6 23 6 19Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="ico-star" viewBox="0 0 24 24"><path d="M10 3Q12 0 14 3L16.1 7.2L21 8Q24 8.6 22 11L18.3 14.8L19 20Q19.4 23 16.6 21.5L12 19L7.4 21.5Q4.6 23 5 20L5.7 14.8L2 11Q0 8.6 3 8L7.9 7.2Z"/></symbol>
+      <symbol id="ico-heart" viewBox="0 0 24 24"><path d="M12 21C10 20 2 14 2 8.6C2 3.3 8.6 1 12 6.1C15.4 1 22 3.3 22 8.6C22 14 14 20 12 21Z"/></symbol>
+      <symbol id="ico-sound" viewBox="0 0 24 24"><path d="M3 9H6L11 5Q13 3 13 6V18Q13 21 11 19L6 15H3Q2 15 2 14V10Q2 9 3 9Z" fill="currentColor"/><path d="M16.5 9Q19 12 16.5 15M19 5Q25 12 19 19"/></symbol>
+      <symbol id="ico-mute" viewBox="0 0 24 24"><path d="M3 9H6L11 5Q13 3 13 6V18Q13 21 11 19L6 15H3Q2 15 2 14V10Q2 9 3 9Z" fill="currentColor"/><path d="M17 10L22 15M22 10L17 15"/></symbol>
+      <symbol id="ico-pad" viewBox="0 0 28 24"><path d="M7 5C3 6 2 11 1.5 17C1.2 22 5 23 8.5 19L10 17.5H18L19.5 19C23 23 27 22 26.5 17C26 11 25 6 21 5Q14 3.5 7 5Z" fill="currentColor"/><path d="M6 11H12M9 8V14M18 12.5h.2M21 9.5h.2" stroke="white" stroke-width="2.5"/></symbol>
+      <symbol id="ico-arrow" viewBox="0 0 24 24"><path d="M9 5L16 12 9 19" stroke-width="3"/></symbol>
+      <symbol id="ico-pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="5"/></symbol>
+      <symbol id="ico-retry" viewBox="0 0 24 24"><path d="M4 10A8.5 8.5 0 1 1 5 17M4 4V10H10" stroke-width="2.5"/></symbol>
+      <symbol id="ico-shuffle" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" transform="rotate(-15 12 12)"/><path d="M8 10h.1M12 12h.1M16 14h.1" stroke-width="3"/></symbol>
+      <symbol id="ico-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.57.1.78-.25.78-.56v-2.2c-3.2.69-3.87-1.35-3.87-1.35-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.47.12-3.06 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.77.12 3.06.74.81 1.18 1.84 1.18 3.1 0 4.42-2.7 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.2c0 .32.2.67.79.56A11.5 11.5 0 0 0 12 .8Z"/></symbol>
+    </defs>
+  </svg>
+  <div class="wrap" id="lobby">
+    <header>
+      <h1><i class="twins"><img alt="" src="art/yier-standing-open.webp"><img alt="" src="art/bubu-standing-open.webp"></i>一二布布<span>游乐园</span></h1>
+      <nav>
+        <button class="round audio"></button>
+        <a class="github" href="https://github.com/technology1521/yier-bubu-games" target="_blank" rel="noopener" aria-label="在 GitHub 上给项目点 Star">
+          <svg><use href="#ico-github"/></svg><span>GitHub</span> Star <svg class="gold"><use href="#ico-star"/></svg>
+        </a>
+      </nav>
+    </header>
+    <main>
+      <section class="banner" aria-label="推荐游戏">
+        <div id="scene" aria-hidden="true"></div>
+        <div class="copy">
+          <div class="tag"><svg class="gold"><use href="#ico-star"/></svg>精选推荐</div>
+          <h2 id="feature"></h2>
+          <p id="pitch"></p>
+          <button class="primary" id="start"><svg><use href="#ico-play"/></svg>开始游戏</button>
+        </div>
+        <div class="dots" id="dots"></div>
+        <div class="flip"><button id="prev" class="round" aria-label="上一款"><svg class="back"><use href="#ico-arrow"/></svg></button><button id="next" class="round" aria-label="下一款"><svg><use href="#ico-arrow"/></svg></button></div>
+      </section>
+      <section aria-label="游戏列表">
+        <div class="shelf">
+          <h2><svg><use href="#ico-pad"/></svg>游戏大厅</h2>
+          <div id="filters" role="group" aria-label="游戏分类"></div>
+          <button id="random"><svg><use href="#ico-shuffle"/></svg>随机玩</button>
+        </div>
+        <div id="cards"></div>
+      </section>
+    </main>
+    <footer>一二布布游乐园 <span>·</span> 成绩和收藏保存在本机</footer>
+  </div>
+  <section id="room" hidden aria-label="游戏">
+    <div id="console">
+      <div class="bar">
+        <button class="round" id="home" aria-label="返回大厅"><svg class="back"><use href="#ico-arrow"/></svg></button>
+        <h2 id="title"></h2>
+        <button class="round audio"></button>
+        <button class="round" id="retry" aria-label="重新开始"><svg><use href="#ico-retry"/></svg></button>
+        <button class="round" id="pause" aria-label="暂停游戏"><svg><use href="#ico-pause"/></svg></button>
+      </div>
+      <div id="hud"><b></b><b></b><b></b></div>
+      <div id="stage">
+        <canvas width="960" height="1280" tabindex="0"></canvas>
+        <div class="veil" hidden>
+          <div class="pop">
+            <img alt="" id="emote">
+            <h2 id="state"></h2>
+            <p id="how"></p>
+            <small id="record"></small>
+            <button class="primary" id="go"></button>
+            <button id="exit">返回大厅</button>
+          </div>
+        </div>
+      </div>
+      <p id="hint"></p>
+    </div>
+  </section>
+  <noscript>请开启 JavaScript 来玩游戏。</noscript>
+  <script src="covers.js"></script>
+  <script src="scenes.js"></script>
+  <script src="park.js"></script>
+  <script src="games/defense.js"></script>
+  <script src="games/puzzle.js"></script>
+  <script src="games/arcade.js"></script>
+  <script>window.openPark()</script>
+</body>
+</html>

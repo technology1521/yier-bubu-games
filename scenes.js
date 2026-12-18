@@ -1,0 +1,49 @@
+// Layered landscapes for the three featured games.
+window.parkScene=(id,phone)=>{
+  const night=id==='meadow',fruit=id==='blend';
+  const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+  const use=(name,x,y,s=1,r=0)=>'<use href="#hero-'+name+'" transform="translate('+x+' '+y+') rotate('+r+') scale('+s+')"/>';
+  const pic=(name,x,y,w,h,angle,delay='')=>'<g transform="rotate('+angle+' '+(x+w/2)+' '+(y+h/2)+')"><image href="art/'+name+'.webp" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" class="float '+delay+'"/></g>';
+  const wrap=(name,inner)=>'<g id="hero-'+name+'">'+inner+'</g>';
+  const sky=night?['#7588d8','#e0cfff']:fruit?['#ffbe9d','#fff3b3']:['#81dafa','#e7f9ff'];
+  const view=phone?'50 0 680 320':'0 0 1160 320';
+  const shift=phone?'translate(-73 48) scale(.73 .735)':'';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="hsky" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
+      <linearGradient id="hlawn" x2="0" y2="1"><stop stop-color="#bde678"/><stop offset="1" stop-color="#8cd05f"/></linearGradient>
+      <linearGradient id="hbill" x2=".4" y2="1"><stop stop-color="#ffd892"/><stop offset="1" stop-color="#df8d42"/></linearGradient>
+      <pattern id="hcheck" width="56" height="40" patternUnits="userSpaceOnUse" patternTransform="skewX(-24)">
+        <rect width="56" height="40" fill="#fff7d9"/><path d="M14 0v40" stroke="#ff9580" stroke-width="28" opacity=".47"/><path d="M0 10h56" stroke="#ff857a" stroke-width="20" opacity=".5"/>
+      </pattern>
+      ${wrap('cloud','<path fill="#fffefa" d="M0 0Q-18-22 12-23Q19-49 46-39C55-83 121-83 127-36Q162-44 166-17Q196-18 189 0Z"/>')}
+      ${wrap('tree','<rect x="-12" y="-91" width="24" height="96" rx="9" fill="#c98649"/><path d="M-21-24C-69-30-65-81-42-103C-48-181 50-190 49-108C85-74 61-11 16-25Z" fill="#60ba71"/><path d="M-22-40C-64-50-61-90-42-103C-45-174 41-188 47-109C60-74 25-40-22-40" fill="#8ad66e"/><path d="M-35-110Q-22-168 21-144Q-16-144-35-110" fill="#d7ed82"/><g fill="#ffad42"><circle cx="-31" cy="-86" r="9"/><circle cx="32" cy="-74" r="10"/><circle cx="16" cy="-120" r="7"/></g>')}
+      ${wrap('flower','<g fill="#fffdf5">'+repeat(5,i=>'<ellipse cy="-7" rx="5.2" ry="7" transform="rotate('+72*i+')"/>')+'</g><circle r="5" fill="#ffbc2c"/>')}
+      ${wrap('star','<path fill="#ffcf39" stroke="#fffbea" stroke-width="3.5" d="M-5-14Q0-26 5-14L9-8 17-6Q26-4 18 4L13 9 14 18Q14 25 5 20L0 17 -8 21Q-16 24-14 14L-13 8 -20 1Q-25-6-16-7L-9-8Z"/><path d="M-4-8L-1-13" stroke="#fff598" stroke-width="4"/>')}
+      ${wrap('berry','<path d="M0 21C-29 4-24-23 0-15C24-23 29 4 0 21" fill="#fb5253" stroke="#d84a38" stroke-width="2"/><path d="M-2-12Q-25-9-13-19L-4-18Q-4-30 3-20L6-17Q24-20 14-13L7-12Q5 1-2-12" fill="#60ae4e"/><path d="M-10-6v1M5-4v1M0 6v1M13 0v1" stroke="#fff7a4" stroke-width="3.6"/>')}
+      ${wrap('basket','<path d="M-69-4L-55 61Q-53 69-42 69H42Q53 69 55 61L69-4Z" fill="url(#hbill)" stroke="#be6f35" stroke-width="4"/><path d="M-59 19H59M-55 39H55M-51 56H51M-40 10L-34 64M-14 10L-11 64M14 10L11 64M40 10L34 64" stroke="#b97036" stroke-width="5" opacity=".5"/><path d="M-53-6C-43-89 43-89 53-6" fill="none" stroke="#ac5a28" stroke-width="14"/><path d="M-53-7C-43-90 43-90 53-7" fill="none" stroke="#ffb660" stroke-width="8"/><rect width="146" height="17" x="-73" y="-5" rx="7" fill="#ffc46c" stroke="#c07835" stroke-width="3"/><path d="M-44-6Q-20 51 16 35L42-6" fill="url(#hcheck)" stroke="#fff4db" stroke-width="3"/>'+use('berry',-23,-19,1.25,-20)+use('berry',19,-17,1.12,20))}
+      ${wrap('shine','<path fill="#fff" d="M0-15Q2-1 12 0Q1 1 0 15Q-2 1-12 0Q-1-2 0-15"/>')}
+    </defs>
+    <rect width="1160" height="320" fill="url(#hsky)"/>
+    <g opacity=".89">${use('cloud',445,115,.84)}${use('cloud',976,94,1.32)}${use('cloud',777,49,.48)}</g>
+    <path d="M0 166Q300 121 490 164Q582 95 730 154Q810 168 880 132Q988 79 1160 155V320H0Z" fill="${night?'#998fcf':'#a3de9d'}"/>
+    <g transform="${phone?'translate(-388 0)':''}">${use('tree',1107,227,1.65)}${use('tree',1012,204,.86)}${use('tree',451,214,.93)}${use('tree',549,191,.58)}</g>
+    <path d="M0 185Q400 128 749 206Q938 164 1160 191V320H0Z" fill="${night?'#74bf99':'url(#hlawn)'}"/>
+    <path d="M372 268Q541 204 693 229T1160 206V320H384Z" fill="#d3ee7b" opacity=".62"/>
+    <g transform="${shift}">
+      <path d="M449-10Q591 86 764-16M856-14Q984 75 1178-13" stroke="#b68b59" stroke-width="3" fill="none"/>
+      ${repeat(6,i=>'<path transform="translate('+(476+42*i)+' '+(6+22*Math.sin(i*.6))+') rotate('+(26-i*10)+')" d="M0 0h33l-14 34q-3 5-5 0Z" fill="'+['#ff9784','#ffcf49','#ff7990','#fdfbea','#ffb65d','#75cfb0'][i]+'" stroke="#fff5da" stroke-width="2"/>')}
+      <ellipse cx="815" cy="265" rx="269" ry="40" fill="#6ca848" opacity=".35"/>
+      <path d="M635 201L979 196 1112 285Q1118 293 1105 293L517 302Q507 301 514 294Z" fill="url(#hcheck)" stroke="#fffcda" stroke-width="6"/>
+      <ellipse cx="815" cy="250" rx="172" ry="21" fill="#c85943" opacity=".2"/>
+      ${night?pic('yier-jump-open',615,47,194,196,-13)+pic('bubu-jump-open',816,41,190,190,14,'later'):fruit?pic('cookie',625,38,341,224,0):pic('bubu-seated-open',788,53,210,205,8,'later')+pic('yier-jump-open',617,39,211,218,-9)}
+      ${night?use('star',587,219,2.4,-13):fruit?use('berry',613,211,2.8,-20):use('basket',611,217,.93,-6)}
+      ${use('berry',727,272,.78,28)}${use('berry',961,264,.94,-28)}
+      <g class="float"><path d="M815 51C774 24 818 5 822 28C843 6 868 39 815 51" fill="#ff7584" stroke="#fff" stroke-width="4"/></g>
+      ${use('star',598,106,.8,-12)}${use('star',998,80,1.03,16)}
+      ${[[751,19],[650,70],[565,160],[938,37],[1034,104],[856,62]].map(([x,y])=>use('shine',x,y,.77)).join('')}
+    </g>
+    <path fill="#79c957" d="M375 320Q408 281 436 297Q470 272 512 321M900 320Q959 268 1001 295Q1011 246 1052 261Q1108 221 1160 255V320"/>
+    ${[[440,287,.72],[523,254,.51],[1074,269,.65],[1015,298,1.14],[1132,229,.81],[485,307,1.15],[956,305,.6],[379,220,.55],[1042,192,.44]].map(([x,y,s])=>use('flower',x,y,s)).join('')}
+  </svg>`;
+};
