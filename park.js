@@ -200,7 +200,7 @@
     clears.watch(document.querySelectorAll('#cards .launch'));
     updateClears();
   }
-  const canvas=$('canvas'), ctx=canvas.getContext('2d'), veil=$('.veil'), keys=new Set();
+  const canvas=$('canvas'), ctx=canvas.getContext('2d'), veil=$('.veil'), keys=new Set(), lovePointers=new Set();
   let game=null,current=null,mode='lobby',last=0,pointer=null,scroll=0,raf=0;
   let duel=null, settled=0, finishTimer=0, solo=null;
   let level=1, nextLevel=0, raceRound=0, raceStart=0, raceTimer=0;
@@ -279,7 +279,7 @@
     if(raceRound===match.round)return;
     raceRound=match.round;
     $('#go').disabled=false;
-    keys.clear();pointer=null;mode='countdown';veil.hidden=true;
+    keys.clear();pointer=null;lovePointers.clear();mode='countdown';veil.hidden=true;
     game=build(race.level);draw();
     duelPanel.hidden=false;
     $('#duelMessage').textContent=current.hint;
@@ -307,7 +307,7 @@
       $('#readyRace').hidden=true;
       veil.hidden=true;
       if(mode!=='waiting'){
-        cancelAnimationFrame(raf);mode='waiting';pointer=null;veil.hidden=true;
+        cancelAnimationFrame(raf);mode='waiting';pointer=null;lovePointers.clear();veil.hidden=true;
       }
       $('#duelTitle').textContent=match.stopped?'连接已结束':match.available?(match.challenge?'邀请好友挑战第 '+match.challenge.level+' 关':'邀请好友下棋'):match.host?'双人房间':'好友对战';
       $('#duelMessage').textContent=match.message;
@@ -356,7 +356,7 @@
     [...document.querySelectorAll('.seats img')].forEach((el,i)=>{el.src='art/roles/'+roles[current.id][i][0]+'.webp'});
     $('#shareInvite').hidden=!navigator.share;
     duelControls(true);
-    cancelAnimationFrame(raf);keys.clear();pointer=null;
+    cancelAnimationFrame(raf);keys.clear();pointer=null;lovePointers.clear();
     mode='waiting';veil.hidden=true;
     duel=window.ParkDuel.create(id,host,renderDuel,challenge);
     game=build(chess?1:n,chess?duel:null);
@@ -392,7 +392,7 @@
   }
   function overlay(kind,title,help,label,image,score){
     mode=kind;
-    keys.clear();pointer=null;
+    keys.clear();pointer=null;lovePointers.clear();
     $('#state').textContent=title;
     $('#how').textContent=help;
     $('#emote').src='art/'+image+'.webp';
@@ -411,7 +411,7 @@
     best[id]=Math.max(score,best[id]||0);save();
     const first=won===true&&clears.win(id);
     if(duel?.challenge){
-      mode='sending';keys.clear();pointer=null;
+      mode='sending';keys.clear();pointer=null;lovePointers.clear();
       duel.submit({clear:won===true,score,ms:Math.max(0,Math.round(performance.now()-raceStart)),giveUp:false});
       return;
     }
@@ -449,7 +449,7 @@
     last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
   }
   function fresh(intro){
-    keys.clear();pointer=null;cancelAnimationFrame(raf);
+    keys.clear();pointer=null;lovePointers.clear();cancelAnimationFrame(raf);
     nextLevel=0;
     game=build(level);
     draw();
@@ -495,7 +495,7 @@
   function hide(){
     if(!current)return;
     closeDuel();solo=null;
-    mode='lobby';keys.clear();pointer=null;cancelAnimationFrame(raf);
+    mode='lobby';keys.clear();pointer=null;lovePointers.clear();cancelAnimationFrame(raf);
     game=null;current=null;
     document.title='一二布布游乐园';
     document.body.classList.remove('playing');
@@ -512,19 +512,40 @@
     if(mode==='result'&&nextLevel){setLevel(nextLevel);fresh(false);return}
     mode==='result'?fresh(false):resume();
   }
-  function input(method,event){
+  function input(method,event,pointerId){
     if(mode!=='play')return;
     const r=canvas.getBoundingClientRect();
-    game[method]?.((event.clientX-r.left)*480/r.width,(event.clientY-r.top)*640/r.height);
+    game[method]?.((event.clientX-r.left)*480/r.width,(event.clientY-r.top)*640/r.height,pointerId);
   }
   canvas.onpointerdown=e=>{
-    if(pointer!==null||e.button!==0||mode!=='play')return;
+    if(e.button!==0||mode!=='play')return;
+    const multi=current?.id==='love';
+    if(multi?lovePointers.has(e.pointerId):pointer!==null)return;
     e.preventDefault();unlock();canvas.focus({preventScroll:true});
-    pointer=e.pointerId;canvas.setPointerCapture(pointer);input('down',e);
+    if(multi)lovePointers.add(e.pointerId);else pointer=e.pointerId;
+    canvas.setPointerCapture(e.pointerId);input('down',e,e.pointerId);
   };
-  canvas.onpointermove=e=>{if(pointer===e.pointerId)input('move',e)};
-  canvas.onpointerup=e=>{if(pointer===e.pointerId){pointer=null;input('up',e)}};
-  canvas.onpointercancel=e=>{if(pointer===e.pointerId){pointer=null;pause()}};
+  canvas.onpointermove=e=>{
+    if(current?.id==='love'){
+      if(lovePointers.has(e.pointerId))input('move',e,e.pointerId);
+      return;
+    }
+    if(pointer===e.pointerId)input('move',e,e.pointerId);
+  };
+  canvas.onpointerup=e=>{
+    if(current?.id==='love'){
+      if(lovePointers.delete(e.pointerId))input('up',e,e.pointerId);
+      return;
+    }
+    if(pointer===e.pointerId){pointer=null;input('up',e,e.pointerId)}
+  };
+  canvas.onpointercancel=e=>{
+    if(current?.id==='love'){
+      if(lovePointers.delete(e.pointerId))input('up',e,e.pointerId);
+      return;
+    }
+    if(pointer===e.pointerId){pointer=null;pause()}
+  };
   // Keep touch drags inside the board and suppress browser fling gestures.
   canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   canvas.oncontextmenu=e=>e.preventDefault();

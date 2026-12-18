@@ -264,7 +264,7 @@
     const nextButton = {x: 115, y: 510, w: 250, h: 64};
     let p, solids, blocks, movers, spikes, enemies, coinItems, decoys, zones;
     let cam = {x: 0, y: 0}, notice = null, particles = [];
-    let touch = {left: false, right: false, jump: false}, pointerMode = null;
+    let touch = {left: false, right: false, jump: false}, touchPointers = new Map();
     let lastHud = '';
 
     function status() {
@@ -323,7 +323,7 @@
       reversed = false;
       jumpWasDown = false;
       touch = {left: false, right: false, jump: false};
-      pointerMode = null;
+      touchPointers.clear();
       status();
     }
 
@@ -658,7 +658,7 @@
       p.vy = 0;
       p.onGround = true;
       touch.left = touch.right = touch.jump = false;
-      pointerMode = null;
+      touchPointers.clear();
       notice = null;
       burst(def.goal.x + 43, def.goal.y + 28, '#f28596', 16);
       api.sound('good');
@@ -1025,46 +1025,42 @@
       c.restore();
     }
 
-    function down(x, y) {
+    function syncTouch() {
+      touch.left = touch.right = touch.jump = false;
+      for (const mode of touchPointers.values()) touch[mode] = true;
+    }
+
+    function down(x, y, pointerId = 0) {
       if (completed && !api.duel) {
         if (x >= nextButton.x && x <= nextButton.x + nextButton.w && y >= nextButton.y && y <= nextButton.y + nextButton.h) api.next();
         return;
       }
       if (finished || rescuing || p.dead) return;
+      let mode = null;
       if (y >= 465) {
-        touch.left = touch.right = false;
-        if (x < 124) {
-          pointerMode = 'left';
-          touch.left = true;
-        } else if (x < 266) {
-          pointerMode = 'right';
-          touch.right = true;
-        } else if (x > 300) {
-          pointerMode = 'jump';
-          touch.jump = true;
-          requestJump();
-        }
-        return;
+        if (x < 124) mode = 'left';
+        else if (x < 266) mode = 'right';
+        else if (x > 300) mode = 'jump';
+      } else if (x >= VIEW_W / 2 && y < LEVEL_H) {
+        mode = 'jump';
       }
-      if (x >= VIEW_W / 2 && y < LEVEL_H) {
-        pointerMode = 'jump';
-        touch.jump = true;
-        requestJump();
-      }
+      if (!mode) return;
+      touchPointers.set(pointerId, mode);
+      syncTouch();
+      if (mode === 'jump') requestJump();
     }
 
-    function move(x, y) {
-      if (pointerMode !== 'left' && pointerMode !== 'right') return;
-      touch.left = touch.right = false;
-      if (y >= 465 && x < 266) {
-        if (x < 124) touch.left = true;
-        else touch.right = true;
-      }
+    function move(x, y, pointerId = 0) {
+      const mode = touchPointers.get(pointerId);
+      if (mode !== 'left' && mode !== 'right') return;
+      if (y >= 465 && x < 266) touchPointers.set(pointerId, x < 124 ? 'left' : 'right');
+      else touchPointers.delete(pointerId);
+      syncTouch();
     }
 
-    function up() {
-      pointerMode = null;
-      touch.left = touch.right = touch.jump = false;
+    function up(x, y, pointerId = 0) {
+      touchPointers.delete(pointerId);
+      syncTouch();
     }
 
     function key(k) {
