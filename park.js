@@ -208,9 +208,14 @@
     level=n;nextLevel=0;
     $('#levelLabel').textContent='第 '+n+' / '+campaign.limit(current.id)+' 关';
   }
+  function advance(){
+    if(mode!=='play')return;
+    setLevel(Math.min(level+1,campaign.limit(current.id)));
+    fresh(false);
+  }
   function build(n,match=null){
     const random=campaign.random(current.id,n);
-    return games.get(current.id)({keys,hud,sound,pet,end,face,level:n,random,duel:match});
+    return games.get(current.id)({keys,hud,sound,pet,end,face,next:advance,level:n,random,duel:match});
   }
   const duelPanel=$('#duelPanel');
   function duelControls(active){
@@ -400,7 +405,7 @@
     veil.hidden=false;
     $('#go').focus({preventScroll:true});
   }
-  function end(n,won,msg){
+  function end(n,won,msg,silent=false){
     if(mode!=='play')return;
     const id=current.id,score=Math.max(0,Math.floor(n)),record=score>(best[id]||0);
     best[id]=Math.max(score,best[id]||0);save();
@@ -413,6 +418,10 @@
     if(won)campaign.clear(id,level);
     nextLevel=won&&level<campaign.limit(id)?level+1:0;
     sound(won?'win':'bad');
+    if(silent&&won){
+      $('#clearResult').hidden=true;updateClears();
+      return;
+    }
     overlay('result',won?(!nextLevel?'全部通关！':first?'首次过关！':'第 '+level+' 关过关！'):'本局结束',msg,
       nextLevel?'下一关 · 第 '+nextLevel+' 关':'再玩一次',won?'win':'loss','得分 '+score+'　'+(record?'新纪录！':'最高 '+best[id]));
     if(won){$('#clearResult').hidden=false;updateClears()}

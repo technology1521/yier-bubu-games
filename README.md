@@ -1,14 +1,14 @@
 # 一二布布游乐园
 
-**[打开游乐园，免费玩 30 款小游戏](https://technology1521.github.io/yier-bubu-games/)**
+**[打开游乐园，免费玩 32 款小游戏](https://technology1521.github.io/yier-bubu-games/)**
 
 和一二守住野餐篮，带布布穿过云层，或者用一颗小樱桃合出大西瓜。手机和电脑都能玩，无需注册或安装。喜欢这个小游乐园，欢迎点一下仓库右上角的 **Star** ⭐
 
 [![一二布布游乐园大厅](preview.jpg)](https://technology1521.github.io/yier-bubu-games/)
 
-## 30 款游戏，3,400 关
+## 32 款游戏，3,414 关
 
-[野餐保卫战](https://technology1521.github.io/yier-bubu-games/#picnic) 和 [果园守卫队](https://technology1521.github.io/yier-bubu-games/#orchard) 各有 12 章，每章 25 关。野餐路线、可建造位置、果道来敌顺序、波次和首领组合随关卡变化。金花位能加快伙伴攻击。其他 28 款游戏各有 100 关，按游戏改变棋局、地图、目标、订单和操作节奏。
+[野餐保卫战](https://technology1521.github.io/yier-bubu-games/#picnic) 和 [果园守卫队](https://technology1521.github.io/yier-bubu-games/#orchard) 各有 12 章，每章 25 关。野餐路线、可建造位置、果道来敌顺序、波次和首领组合随关卡变化。金花位能加快伙伴攻击。其他 28 款游戏各有 100 关，按游戏改变棋局、地图、目标、订单和操作节奏。[弹弓大作战](https://technology1521.github.io/yier-bubu-games/#sling) 有 10 关，[布布闯情关](https://technology1521.github.io/yier-bubu-games/#love) 有 4 关。
 
 点「选关」可查看进度、重玩已过的关卡。单人胜利解锁下一关，重新打开时会继续挑战最远已解锁的关卡。进度保存在当前浏览器。旧版「已过关」表示赢过这款游戏，改版后的关卡从第 1 关开始记录。
 
@@ -17,7 +17,7 @@
 每款游戏都能点「邀请好友」生成专属链接。除五子棋外，双方挑战同一关，各自操作自己的画面。双方点准备，倒计时 3 秒后开局，顶部可看对方进度。
 
 - **竞速**。点灯、拼图、推箱子等 13 款游戏先过关的一方获胜，以房主收到的结果为准。双方都失败时比较分数。
-- **比拼**。塔防、篮球、射箭等 16 款游戏优先比较是否过关，再比较分数。都过关且同分时，用时更短的一方获胜。
+- **比拼**。塔防、篮球、射箭等 18 款游戏优先比较是否过关，再比较分数。都过关且同分时，用时更短的一方获胜。
 
 好友竞赛可体验房主选择的关卡。完成关卡计入「已过关」，个人选关进度由单人模式解锁。联机中断后重新连接，竞赛会重新准备，五子棋保留棋局。
 
@@ -29,7 +29,7 @@
 
 联机时按需加载 [PeerJS 1.5.5](https://github.com/peers/peerjs/tree/v1.5.5)，使用公共 PeerJS Cloud 帮助建立 WebRTC 连接。对局由房主浏览器维护。直连时双方可能互相看到网络 IP，请只向信任的好友分享房间链接。库文件及 MIT 许可随仓库放在 `vendor/`。
 
-## 62 套角色装扮
+## 66 套角色装扮
 
 点大厅里的「角色图鉴」可以翻看全部角色，查看招式和触发条件，也可以直接进入对应游戏。对局中点顶部的角色头像即可暂停查看本局技能。
 
@@ -37,7 +37,7 @@
 
 [![第二批 40 套专属装扮](more-roles.jpg)](https://technology1521.github.io/yier-bubu-games/?tab=new)
 
-## [新上架的 20 款游戏](https://technology1521.github.io/yier-bubu-games/?tab=new)
+## [新上架的 22 款游戏](https://technology1521.github.io/yier-bubu-games/?tab=new)
 
 [![新游戏封面](new.jpg)](https://technology1521.github.io/yier-bubu-games/?tab=new)
 
@@ -63,6 +63,8 @@
 [寿司小铺](https://technology1521.github.io/yier-bubu-games/#sushi) | 接单料理 | 照上方订单依次点选食材，金框标出下一份。
 [节拍音乐会](https://technology1521.github.io/yier-bubu-games/#beat) | 节奏点击 | 音符碰到金线时点对应列，也可按 D、F、J、K。
 [靶心神箭手](https://technology1521.github.io/yier-bubu-games/#arch) | 风向射箭 | 按住弓向左下拉，沿虚线瞄准，松手发射。
+[弹弓大作战](https://technology1521.github.io/yier-bubu-games/#sling) | 物理弹射 | 按住主角向左下拖拽，松开发射；飞行中点击或按空格冲刺，利用建筑倒塌和金色机关撞飞全部对手。
+[布布闯情关](https://technology1521.github.io/yier-bubu-games/#love) | 横版救援 | 用方向键或触屏按钮控制布布移动，空格、↑、W 或「跳」键跳跃。穿过机关到真旗旁救出一二，每关 12 条命；救援后两人变大并显示爱心，动画结束才结算。
 
 ![新增游戏手机画面](more-games.jpg)
 
@@ -87,7 +89,7 @@
 
 ## 已过关和过关人数
 
-赢下一款游戏后，封面会出现绿色「已过关」标记。点大厅的「已过关 X/30」可以只看已经赢过的游戏。失败、平局和只完成部分关卡都不计入。旧版只保存最高分，个人进度和共享人数从这次更新开始统计。
+赢下一款游戏后，封面会出现绿色「已过关」标记。点大厅的「已过关 X/32」可以只看已经赢过的游戏。失败、平局和只完成部分关卡都不计入。旧版只保存最高分，个人进度和共享人数从这次更新开始统计。
 
 正式站通过 [Abacus](https://abacus.jasoncameron.dev/) 读取每款游戏的共享计数。同一浏览器首次过关时加一，重复过关不累加。游戏仅发送计数器名称和游戏编号，成绩、收藏及个人进度留在本机。浏览器会直接连接计数服务，服务可见请求 IP。换设备、换浏览器、清除数据后重新过关都可能再次计入。公开计数器可能被手动加数或因长期无活动而过期，人数仅供参考。
 
@@ -104,7 +106,7 @@
 - `campaign.js` 负责关卡数量、选关、进度和按关卡固定的随机序列。各游戏使用 `api.level`、`api.random()` 和 `api.face()` 生成关卡并绘制角色头像。
 - `clears.js` 管理通关记录、跨标签页同步和过关人数。自建站启用共享统计时，请将 `published` 改为自己的域名和路径，同时设置独立的 `namespace`。
 - `roles.js` 列出首批游戏的角色、造型和技能说明。角色图存放在 `art/roles/`。
-- `games/defense.js`、`games/arcade.js`、`games/puzzle.js` 分别实现首批的策略、动作和益智玩法。第二批游戏和角色说明见 `games/motion.js`、`games/brain.js` 和 `games/field.js`。
+- `games/defense.js`、`games/arcade.js`、`games/puzzle.js` 分别实现首批的策略、动作和益智玩法。第二批游戏和角色说明见 `games/motion.js`、`games/brain.js` 和 `games/field.js`，弹弓与横版救援玩法见 `games/sling.js` 和 `games/love.js`。
 - `covers.js` 和 `scenes.js` 绘制游戏封面和推荐场景。
 - 新增游戏时通过 `window.addParkGame` 注册游戏信息、造型和技能说明，通过 `window.register(id, factory)` 注册。画布使用 480 × 640 逻辑坐标，每帧调用 `update(dt)` 和 `draw(ctx)`，时间单位为秒。
 

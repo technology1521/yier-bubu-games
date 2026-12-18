@@ -2,7 +2,8 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const memory = new Map();
-  const limit = id => ['picnic','orchard'].includes(id) ? 300 : 100;
+  const limits = {sling:10,love:4};
+  const limit = id => limits[id] || (['picnic','orchard'].includes(id) ? 300 : 100);
   const speed = new Set(['tiles','push','pipes','slide','lights','link','mine','pair','bubble','snake','sushi','stack','blend']);
   function progress(id) {
     const key='yibu.levels.v1.'+id;
@@ -45,11 +46,12 @@
     }
     function paint(){
       const start=page*20+1;
-      $('#levelSection').textContent='第 '+start+' – '+(start+19)+' 关';
+      const end=Math.min(start+19,max);
+      $('#levelSection').textContent='第 '+start+' – '+end+' 关';
       $('#prevSection').disabled=page===0;
       $('#nextSection').disabled=start+19>=max;
       grid.replaceChildren();
-      for(let n=start; n<start+20; n++){
+      for(let n=start; n<=end; n++){
         const el=document.createElement('button');
         const status=n<=done?'已过关':n<=next?'可挑战':'未解锁';
         el.disabled=n>next;
