@@ -169,7 +169,7 @@
       card.className='card';
       card.innerHTML='<button class="launch" aria-label="玩'+title+'" data-id="'+id+'"><span aria-hidden="true" class="cover">'+
         window.coverArt(id)+'<span class="cleared" hidden>'+icon('check')+'已过关</span></span><span class="label"><b>'+title+'</b><small>'+
-        (Object.hasOwn(best,id)?'最高 '+best[id]+' 分':genre)+'</small><small class="players">'+icon('players')+'<span></span></small><i>'+icon('play')+'</i></span></button>'+
+        (id==='chess'?'人机 · 好友对战':Object.hasOwn(best,id)?'最高 '+best[id]+' 分':genre)+'</small><small class="players">'+icon('players')+'<span></span></small><i>'+icon('play')+'</i></span></button>'+
         '<button class="like">'+icon('heart')+'</button>';
       card.querySelector('.launch').onclick=()=>launch(id);
       const heart=card.querySelector('.like');
@@ -192,6 +192,103 @@
   }
   const canvas=$('canvas'), ctx=canvas.getContext('2d'), veil=$('.veil'), keys=new Set();
   let game=null,current=null,mode='lobby',last=0,pointer=null,scroll=0,raf=0;
+  let duel=null, settled=0, finishTimer=0, solo=null;
+  const duelPanel=$('#duelPanel');
+  function duelControls(active){
+    const chess=current?.id==='chess';
+    $('#room').classList.toggle('soloChess',chess&&!active);
+    $('#inviteFriend').hidden=!chess||active;
+    for(const id of ['#pause','#retry','#inGameBook'])$(id).hidden=active;
+    $('#hint').textContent=active?'好友对战 · 双方同意后可再来一局':current.hint;
+    canvas.setAttribute('aria-label',active?'森林五子棋好友对战，轮流点击交叉点落子':current.title+'。'+current.help);
+  }
+  function closeDuel(leaving=true){
+    clearTimeout(finishTimer);
+    duel?.close(leaving);
+    duel=null;settled=0;
+    duelPanel.hidden=true;
+    $('#go').disabled=false;
+  }
+  function renderDuel(match){
+    if(duel!==match)return;
+    duelPanel.hidden=match.connected;
+    if(!match.connected){
+      clearTimeout(finishTimer);
+      if(mode!=='waiting'){
+        cancelAnimationFrame(raf);mode='waiting';pointer=null;veil.hidden=true;
+      }
+      $('#duelTitle').textContent=match.stopped?'连接已结束':match.available?'邀请好友下棋':match.host?'双人房间':'好友对战';
+      $('#duelMessage').textContent=match.message;
+      $('#retryDuel').hidden=!match.stopped;
+      $('#inviteTools').hidden=!match.available;
+      $('#copyInvite').disabled=!match.available;
+      return;
+    }
+    if(mode==='waiting'||(mode==='result'&&!match.result)){
+      $('#go').disabled=false;
+      resume();
+    }
+    if(!match.result)return;
+    if(mode!=='result'){
+      clearTimeout(finishTimer);
+      finishTimer=setTimeout(()=>{
+        if(match!==duel||!match.connected||!match.result)return;
+        const won=match.result===match.color,drawn=match.result===3;
+        const color=match.result===1?'黑棋':'白棋';
+        const first=settled!==match.round;
+        settled=match.round;
+        if(first&&won)clears.win('chess');
+        if(first)sound(won?'win':'bad');
+        overlay('result',drawn?'平局！':won?'你赢了！':'好友赢了！',
+          drawn?'棋盘已满，双方平分秋色。':color+'连成五子，双方共下了 '+match.moves.length+' 手。','再来一局',won?'win':drawn?'rest':'loss');
+        if(won){$('#clearResult').hidden=false;updateClears()}
+        renderDuel(match);
+      },850);
+      return;
+    }
+    $('#go').disabled=match.waiting;
+    $('#go').textContent=match.waiting?'等待好友同意…':match.requested?'接受再来一局':'再来一局';
+  }
+  function startDuel(id,host){
+    if(host){
+      if(game&&mode!=='result')solo={game,mode,cells:[...$('#hud').children].map(el=>el.textContent)};
+      history.replaceState({...history.state,hostRoom:id},'','#chess/'+id);
+    }
+    const base=location.protocol==='file:'?'https://technology1521.github.io/yier-bubu-games/':location.origin+location.pathname;
+    $('#inviteLink').value=base+'#chess/'+id;
+    $('#copyNotice').textContent='首局你执黑先手，请保持房间打开';
+    $('#shareInvite').hidden=!navigator.share;
+    duelControls(true);
+    cancelAnimationFrame(raf);keys.clear();pointer=null;
+    mode='waiting';veil.hidden=true;
+    duel=window.ParkDuel.create(id,host,renderDuel);
+    game=games.get('chess')({keys,hud,sound,pet,end,duel});
+    draw();
+    duel.retry();
+  }
+  function cancelDuel(){
+    const restore=solo;
+    solo=null;
+    closeDuel();
+    history.replaceState({fromPark:!!history.state?.fromPark},'','#chess');
+    duelControls(false);
+    if(restore?.game){
+      game=restore.game;
+      hud(...restore.cells);
+      resume();
+      if(restore.mode==='pause')pause();
+    }else fresh(false);
+  }
+  async function copyInvite(){
+    const input=$('#inviteLink');
+    try{
+      await navigator.clipboard.writeText(input.value);
+      $('#copyNotice').textContent='链接已复制，发给一位好友吧！';
+    }catch{
+      input.focus();input.select();input.setSelectionRange(0,input.value.length);
+      $('#copyNotice').textContent='已选中链接，请长按或按 Ctrl+C 复制';
+    }
+  }
   function hud(...cells){
     [...$('#hud').children].forEach((el,i)=>{if(el.textContent!==cells[i])el.textContent=cells[i]||''});
   }
@@ -244,6 +341,7 @@
     else resume();
   }
   function pause(){
+    if(duel)return;
     if(mode==='pause'){resume();return}
     if(mode==='play'){
       cancelAnimationFrame(raf);
@@ -251,17 +349,22 @@
     }
   }
   function show(id){
+    const invite=/^chess\/([a-f0-9]{32})$/.exec(id);
+    if(invite)id='chess';
     if(!byId.has(id)){hide();return}
+    closeDuel();solo=null;
+    cancelAnimationFrame(raf);
+    game=null;
     if(!current)scroll=window.scrollY;
     current=byId.get(id);
     $('#title').textContent=current.title;
     $('#inGameBook img').src='art/roles/'+roles[id][0][0]+'.webp';
     document.title=current.title+' · 一二布布游乐园';
-    $('#hint').textContent=current.hint;
-    canvas.setAttribute('aria-label',current.title+'。'+current.help);
+    duelControls(false);
     $('#lobby').hidden=true;$('#room').hidden=false;
     document.body.classList.add('playing');
     for(const [file] of roles[id]){getPic('roles/'+file);getPic('roles/'+file+'-blink')}
+    if(invite){startDuel(invite[1],history.state?.hostRoom===invite[1]);return}
     fresh(current.autoIntro??['meadow','dash','pair','snake'].includes(id));
   }
   function launch(id){
@@ -271,6 +374,7 @@
   }
   function hide(){
     if(!current)return;
+    closeDuel();solo=null;
     mode='lobby';keys.clear();pointer=null;cancelAnimationFrame(raf);
     game=null;current=null;
     document.title='一二布布游乐园';
@@ -282,7 +386,11 @@
     if(history.state?.fromPark) history.back();
     else{history.replaceState(null,'',location.href.split('#')[0]);hide()}
   }
-  function go(){unlock();sound('tap');mode==='result'?fresh(false):resume()}
+  function go(){
+    unlock();sound('tap');
+    if(duel){duel.rematch();return}
+    mode==='result'?fresh(false):resume();
+  }
   function input(method,event){
     if(mode!=='play')return;
     const r=canvas.getBoundingClientRect();
@@ -313,6 +421,8 @@
   window.addEventListener('blur',()=>{keys.clear();if(mode==='play')pause()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
   window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+  window.addEventListener('pagehide',()=>{if(duel)closeDuel(false)});
+  window.addEventListener('pageshow',e=>{if(e.persisted&&location.hash.startsWith('#chess/'))show(location.hash.slice(1))});
   window.openPark=()=>{
     for(const g of catalog)if(!games.has(g.id))throw new Error('缺少游戏 '+g.id);
     paintAudio();
@@ -353,6 +463,19 @@
     $('#go').onclick=go;$('#pause').onclick=pause;
     $('#exit').onclick=$('#home').onclick=leave;
     $('#retry').onclick=()=>{unlock();fresh(false)};
+    $('#inviteFriend').onclick=()=>{
+      if(duel||current?.id!=='chess')return;
+      unlock();sound('tap');
+      startDuel(window.ParkDuel.token(),true);
+    };
+    $('#copyInvite').onclick=copyInvite;
+    $('#inviteLink').onclick=e=>e.target.select();
+    $('#shareInvite').onclick=async()=>{
+      try{await navigator.share({title:'森林五子棋',text:'来和我下一盘森林五子棋吧！',url:$('#inviteLink').value})}
+      catch(error){if(error.name!=='AbortError')copyInvite()}
+    };
+    $('#cancelDuel').onclick=cancelDuel;
+    $('#retryDuel').onclick=()=>duel?.retry();
     clears.init(catalog.map(g=>g.id),updateClears);
     renderList();
     if(location.hash)show(location.hash.slice(1));

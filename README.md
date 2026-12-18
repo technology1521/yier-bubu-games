@@ -6,6 +6,14 @@
 
 [![一二布布游乐园大厅](preview.jpg)](https://technology1521.github.io/yier-bubu-games/)
 
+## 邀请好友下五子棋
+
+打开[森林五子棋](https://technology1521.github.io/yier-bubu-games/#chess)，点击棋盘上方的「邀请好友」，等房间建好后复制链接，发给一位好友。手机浏览器支持系统分享时也可直接分享。请保持房间打开，第一位打开链接并成功连接的好友将坐到白方。每间房限两人，首局房主执黑先手。双方都点「再来一局」后交换先后手。好友局没有提示或悔棋，获胜计入个人通关记录。
+
+双方都需要联网。短暂断线时会尝试重连，请在原标签页刷新以保留座位。房主离开后请重新邀请。若连接失败，可用系统浏览器打开链接，或切换网络后重试。人机模式可以离线玩。
+
+联机时按需加载 [PeerJS 1.5.5](https://github.com/peers/peerjs/tree/v1.5.5)，使用公共 PeerJS Cloud 帮助建立 WebRTC 连接。对局由房主浏览器维护。直连时双方可能互相看到网络 IP，请只向信任的好友分享房间链接。库文件及 MIT 许可随仓库放在 `vendor/`。
+
 ## 62 套角色装扮
 
 点大厅里的「角色图鉴」可以翻看全部角色，查看招式和触发条件，也可以直接进入对应游戏。对局中点顶部的角色头像即可暂停查看本局技能。
@@ -74,9 +82,10 @@
 
 下载仓库 ZIP，完整解压后双击 `index.html`。也可以在仓库目录运行 `python3 -m http.server 8080`，访问 `http://localhost:8080/`。
 
-项目使用原生 JavaScript、Canvas 和 SVG，无需构建。网站由 GitHub Pages 从 `main` 分支根目录发布。自行部署到 Linux 时，复制 HTML、CSS、JS、`art/`、`games/` 和预览图到静态站点目录即可。
+项目使用原生 JavaScript、Canvas 和 SVG，无需构建。网站由 GitHub Pages 从 `main` 分支根目录发布。自行部署到 Linux 时，复制 HTML、CSS、JS、`art/`、`games/`、`vendor/` 和预览图到静态站点目录，建议启用 HTTPS。
 
 - `park.js` 负责游戏大厅、触控和键盘输入、角色动画、音效及本地记录。
+- `duel.js` 负责五子棋好友房连接、落子校验、对局同步和再战。
 - `clears.js` 管理通关记录、跨标签页同步和过关人数。自建站启用共享统计时，请将 `published` 改为自己的域名和路径，同时设置独立的 `namespace`。
 - `roles.js` 列出首批游戏的角色、造型和技能说明。角色图存放在 `art/roles/`。
 - `games/defense.js`、`games/arcade.js`、`games/puzzle.js` 分别实现首批的策略、动作和益智玩法。第二批游戏和角色说明见 `games/motion.js`、`games/brain.js` 和 `games/field.js`。

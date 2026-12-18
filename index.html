@@ -9,7 +9,7 @@
   <meta property="og:image" content="https://technology1521.github.io/yier-bubu-games/preview.jpg">
   <title>一二布布游乐园</title>
   <link rel="icon" href="art/yier-jump.webp">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -67,6 +67,7 @@
       <div class="bar">
         <button class="round" id="home" aria-label="返回大厅"><svg class="back"><use href="#ico-arrow"/></svg></button>
         <h2 id="title"></h2>
+        <button id="inviteFriend" hidden><svg><use href="#ico-players"/></svg>邀请好友</button>
         <button class="round audio"></button>
         <button class="round" id="inGameBook" aria-label="角色技能"><img src="art/roles/star.webp" alt=""></button>
         <button class="round" id="retry" aria-label="重新开始"><svg><use href="#ico-retry"/></svg></button>
@@ -75,6 +76,21 @@
       <div id="hud"><b></b><b></b><b></b></div>
       <div id="stage">
         <canvas width="960" height="1280" tabindex="0"></canvas>
+        <div id="duelPanel" hidden>
+          <div class="pop">
+            <div class="seats" aria-hidden="true"><img src="art/roles/chess-a.webp" alt=""><b>VS</b><img src="art/roles/chess-b.webp" alt=""></div>
+            <h2 id="duelTitle">好友对战</h2>
+            <p id="duelMessage" role="status"></p>
+            <div id="inviteTools" hidden>
+              <input id="inviteLink" aria-label="邀请链接" readonly>
+              <button class="primary" id="copyInvite" disabled>复制邀请链接</button>
+              <button id="shareInvite" hidden>分享给好友</button>
+              <small id="copyNotice" role="status">首局你执黑先手，请保持房间打开</small>
+            </div>
+            <button id="retryDuel" class="primary" hidden>重新连接</button>
+            <button id="cancelDuel">返回人机对战</button>
+          </div>
+        </div>
         <div class="veil" hidden>
           <div class="pop">
             <img alt="" id="emote">
@@ -110,13 +126,14 @@
   <script src="scenes.js?v=2"></script>
   <script src="roles.js"></script>
   <script src="clears.js?v=1"></script>
-  <script src="park.js?v=4"></script>
+  <script src="duel.js?v=1"></script>
+  <script src="park.js?v=5"></script>
   <script src="games/defense.js?v=2"></script>
   <script src="games/puzzle.js?v=2"></script>
   <script src="games/arcade.js?v=2"></script>
   <script src="games/motion.js?v=3"></script>
   <script src="games/brain.js?v=3"></script>
-  <script src="games/field.js?v=3"></script>
+  <script src="games/field.js?v=4"></script>
   <script>window.openPark()</script>
 </body>
 </html>

@@ -118,6 +118,7 @@
     [['黑棋一二','观棋','点提示，标出一个攻守兼顾的落点。'],['白棋布布','时光倒流','点悔棋，撤销最近一轮黑白棋。']],s=>{
     const n=11, board=Array(n*n).fill(0), history=[], dirs=[[1,0],[0,1],[1,1],[-1,1]];
     const cx=i=>40+40*(i%n),cy=i=>111+40*Math.floor(i/n);
+    const duel=s.api.duel,turn=()=>1+history.length%2;
     let hints=3,undos=2,suggest=-1,wait=0,win=0,ray=null;
     function scan(i,color,dx,dy) {
       let length=1,open=0;const ends=[];
@@ -151,18 +152,35 @@
       }
       return pick;
     }
-    function put(i,color) {
-      board[i]=color;history.push(i);suggest=-1;s.mood[color-1]=.5;s.api.sound(color===1?'tap':'hit');
+    function put(i,color,silent=false) {
+      board[i]=color;history.push(i);suggest=-1;
+      if(!silent){s.mood[color-1]=.5;s.api.sound(color===1?'tap':'hit');}
       for(const [dx,dy] of dirs){
         const line=scan(i,color,dx,dy);
         if(line.length>=5){win=color;ray=line.ends;break;}
       }
       if(history.length===board.length&&!win)win=3;
-      wait=win ? .9 : color===1 ? .48 : 0;
+      if(!duel)wait=win ? .9 : color===1 ? .48 : 0;
+    }
+    function syncDuel() {
+      const {moves}=duel;
+      // A reconnect can replace the entire move list. Replay old stones silently.
+      const reset=history.length>moves.length||history.some((v,i)=>v!==moves[i]);
+      if(reset){
+        board.fill(0);history.length=0;win=0;ray=null;s.mood.fill(0);
+      }
+      const silent=reset||moves.length!==history.length+1;
+      for(let i=history.length;i<moves.length;i++)put(moves[i],turn(),silent);
     }
     return {
-      stats(){s.hud('落子 '+history.length,'提示 '+hints,'悔棋 '+undos);},
+      stats(){
+        if(!duel){s.hud('落子 '+history.length,'提示 '+hints,'悔棋 '+undos);return;}
+        syncDuel();
+        const state=win?'已结束':!duel.connected?'等待连接':turn()===duel.color?'轮到你':'好友回合';
+        s.hud('好友对战','落子 '+history.length,state);
+      },
       update(dt){
+        if(duel)return;
         if(wait>0&&(wait-=dt)<=0){
           if(win)s.end(win===1?max(300,1500-history.length*8+hints*30+undos*50):win===3?300:history.length*3,
             win===1,win===1?'黑棋五子连珠，一二赢了！':win===2?'布布先连成了五子，下次记得封住两头。':'平局！棋盘已经下满。');
@@ -170,8 +188,9 @@
         }
       },
       down(x,y){
+        if(duel)syncDuel();
         if(win)return;
-        if(y>547&&y<620){
+        if(!duel&&y>547&&y<620){
           if(x>247&&undos&&history.length){
             const last=history.pop();
             if(board[last]===2)board[history.pop()]=0;
@@ -182,16 +201,20 @@
           }
           return;
         }
-        if(wait>0)return;
+        if(wait>0||(duel&&(!duel.connected||turn()!==duel.color)))return;
         const a=Math.round((x-40)/40),b=Math.round((y-111)/40);
-        if(a>=0&&a<n&&b>=0&&b<n&&!board[b*n+a])put(b*n+a,1);
+        if(a<0||a>=n||b<0||b>=n||board[b*n+a])return;
+        if(duel)duel.play(b*n+a);
+        else put(b*n+a,1);
       },
       draw(c){
+        if(duel)syncDuel();
         sky(c,'#71b793','#cce89b');
         for(const x of [8,472])for(let y=10;y<640;y+=50)
           dot(c,x,y,18,'#5b9d64','#4c8658',2,34,sin(y)*.8);
-        duo(c,s,win?['','黑棋连成五子','白棋连成五子','势均力敌'][win]:wait>0?'布布思考中…':'轮到你下黑棋',
-          '先连成一条五子线就赢啦');
+        const title=win?['','黑棋连成五子','白棋连成五子','势均力敌'][win]:
+          duel?duel.status||'好友对战':wait>0?'布布思考中…':'轮到你下黑棋';
+        duo(c,s,title,duel?'黑棋先手 · 横竖斜连成五子获胜':'先连成一条五子线就赢啦');
         plate(c,15,87,450,449,'#e2a465',18);
         rect(c,21,93,438,436,'#f8cf87',14,'#ffe3ae',2);
         for(let j=0;j<29;j++){
@@ -214,6 +237,15 @@
         }
         if(suggest>=0)star(c,cx(suggest),cy(suggest),15+sin(s.t*6)*2,mint);
         if(ray)path(c,ray.map(i=>[cx(i),cy(i)]),'#f95546',5);
+        if(duel){
+          for(const color of [1,2]){
+            const x=color===1?122:358,active=duel.connected&&!win&&turn()===color;
+            plate(c,x-105,551,210,61,active?mint:cream,20);
+            dot(c,x-71,581,13,color===1?'#383443':'#fff8e6',ink,2);
+            text(c,(duel.color===color?'你':'好友')+' · '+(color===1?'黑棋':'白棋'),x+16,581,20);
+          }
+          return;
+        }
         button(c,122,581,211,61,hints?gold:cream,'一二提示 × '+hints);
         button(c,358,581,211,61,undos?mint:cream,'布布悔棋 × '+undos);
       }

@@ -97,6 +97,35 @@ canvas{width:100%;aspect-ratio:3/4;display:block;touch-action:none;outline:none;
 #clearResult{color:#1b7657;margin-top:5px}
 .pop button{display:flex;margin:17px auto 0}
 #exit{color:#87614a;font-size:14px;padding:4px}
+#inviteFriend{padding:7px 12px;background:#daf3e6;color:#176247;border:1px solid #b2e3ce;border-radius:24px;font-size:14px;gap:5px;white-space:nowrap}
+#inviteFriend svg{width:17px;height:17px}
+#duelPanel{position:absolute;inset:0;display:grid;place-items:center;background:#39261a78;backdrop-filter:blur(3px)}
+#duelPanel .pop{padding:18px;width:min(92%,350px)}
+.seats{display:flex;align-items:center;justify-content:center;gap:10px;color:#dc6340;font-size:20px;font-style:italic}
+.seats img{width:78px;height:92px;object-fit:contain}
+#inviteLink{width:100%;padding:10px 12px;margin-top:12px;background:white;border:1px solid #efdbca;border-radius:12px;color:#744b37;font-size:16px}
+#duelPanel .primary{font-size:16px;min-height:42px;margin-top:12px}
+#duelPanel button:disabled,.pop #go:disabled{opacity:.75;cursor:default}
+#shareInvite{color:#176247;font-size:15px}
+#copyNotice{font-size:12px;color:#80614f}
+#cancelDuel{font-size:14px;color:#81503b;padding:4px}
+#room.soloChess .bar{gap:6px}
+#room.soloChess .bar h2{white-space:nowrap}
+@media(max-width:460px),(max-height:720px){
+ #room.soloChess .bar .audio{display:none}
+}
+@media(max-width:420px),(max-height:665px){
+ #room.soloChess .bar{gap:5px}
+ #room.soloChess .round{width:30px;height:30px}
+ #room.soloChess .bar h2{font-size:15px;letter-spacing:0;white-space:nowrap}
+ #inviteFriend{font-size:13px;padding:7px 9px}
+ #inviteFriend svg{display:none}
+}
+@media(max-width:350px),(max-height:600px){
+ #room.soloChess #inviteFriend{padding:6px;font-size:12px}
+ #duelPanel .pop{padding:10px}
+ .seats{display:none}
+}
 @keyframes pop{from{transform:scale(.8);opacity:0}70%{transform:scale(1.06)}}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .float{animation:bob 3s ease-in-out infinite}
@@ -229,4 +258,8 @@ body:has(#book[open]){overflow:hidden}
  .bar .round{width:30px;height:30px}
  #roster p{font-size:13px}
  #roster h3{font-size:15px}
+}
+@media(max-height:460px){
+ #room.soloChess .bar h2{display:none}
+ #room.soloChess .bar{justify-content:space-between}
 }
