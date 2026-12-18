@@ -138,16 +138,38 @@
     $('#scene').innerHTML=window.parkScene(id,phone.matches);
     [...$('#dots').children].forEach((el,i)=>el.setAttribute('aria-pressed',i===slide));
   }
+  const clears=window.ParkClears;
+  function updateClears(){
+    const total=catalog.filter(g=>clears.has(g.id)).length;
+    $('#clearProgress').textContent=total+'/'+catalog.length;
+    if(mode==='result'&&!$('#clearResult').hidden){
+      const count=clears.count(current.id);
+      $('#clearResult').textContent='已过关 '+total+'/'+catalog.length+(count>0?'　共 '+count.toLocaleString('zh-CN')+' 人过关':'');
+    }
+    if(current)return;
+    const cards=document.querySelectorAll('#cards .launch');
+    if(filter==='已过关'&&cards.length!==total){renderList();return}
+    for(const card of cards){
+      const id=card.dataset.id,cleared=clears.has(id),count=clears.count(id);
+      const known=count!==null&&(!cleared||count>0);
+      const text=known?count.toLocaleString('zh-CN')+' 人过关':'过关人数 —';
+      card.querySelector('.cleared').hidden=!cleared;
+      const players=card.querySelector('.players');
+      players.title=known?'同一浏览器重复过关只计一次':'暂时无法获取过关人数';
+      players.querySelector('span').textContent=text;
+      card.setAttribute('aria-label','玩'+byId.get(id).title+(cleared?'，已过关':'')+(known?'，'+text:''));
+    }
+  }
   function renderList(){
-    const list=catalog.filter(g=>filter==='全部'||g.group===filter||(filter==='收藏'&&likes.has(g.id))||(filter==='上新'&&recent.has(g.id)));
+    const list=catalog.filter(g=>filter==='全部'||g.group===filter||(filter==='收藏'&&likes.has(g.id))||(filter==='上新'&&recent.has(g.id))||(filter==='已过关'&&clears.has(g.id)));
     $('#cards').replaceChildren();
     for(const game of list){
       const {id,title,genre}=game;
       const card=document.createElement('article');
       card.className='card';
       card.innerHTML='<button class="launch" aria-label="玩'+title+'" data-id="'+id+'"><span aria-hidden="true" class="cover">'+
-        window.coverArt(id)+'</span><span class="label"><b>'+title+'</b><small>'+
-        (Object.hasOwn(best,id)?'最高 '+best[id]+' 分':genre)+'</small><i>'+icon('play')+'</i></span></button>'+
+        window.coverArt(id)+'<span class="cleared" hidden>'+icon('check')+'已过关</span></span><span class="label"><b>'+title+'</b><small>'+
+        (Object.hasOwn(best,id)?'最高 '+best[id]+' 分':genre)+'</small><small class="players">'+icon('players')+'<span></span></small><i>'+icon('play')+'</i></span></button>'+
         '<button class="like">'+icon('heart')+'</button>';
       card.querySelector('.launch').onclick=()=>launch(id);
       const heart=card.querySelector('.like');
@@ -163,7 +185,10 @@
       };
       $('#cards').append(card);
     }
-    if(!list.length)$('#cards').innerHTML='<div class="empty"><img alt="" src="art/love.webp">点游戏封面上的爱心，就能收藏啦</div>';
+    if(!list.length)$('#cards').innerHTML='<div class="empty"><img alt="" src="art/love.webp">'+
+      (filter==='已过关'?'还没过关，点「随机玩」试试吧！':'点游戏封面上的爱心，就能收藏啦')+'</div>';
+    clears.watch(document.querySelectorAll('#cards .launch'));
+    updateClears();
   }
   const canvas=$('canvas'), ctx=canvas.getContext('2d'), veil=$('.veil'), keys=new Set();
   let game=null,current=null,mode='lobby',last=0,pointer=null,scroll=0,raf=0;
@@ -178,6 +203,7 @@
     $('#emote').src='art/'+image+'.webp';
     $('#record').textContent=score||'';
     $('#record').hidden=!score;
+    $('#clearResult').hidden=true;
     $('#go').innerHTML=icon('play')+label;
     $('#pause').innerHTML=icon(kind==='pause'?'play':'pause');
     $('#pause').setAttribute('aria-label',kind==='pause'?'继续游戏':'暂停游戏');
@@ -188,8 +214,10 @@
     if(mode!=='play')return;
     const id=current.id,score=Math.floor(n),record=score>(best[id]||0);
     best[id]=Math.max(score,best[id]||0);save();
+    const first=won===true&&clears.win(id);
     sound(won?'win':'bad');
-    overlay('result',won?'挑战成功！':'本局结束',msg,'再玩一次',won?'win':'loss','得分 '+score+'　'+(record?'新纪录！':'最高 '+best[id]));
+    overlay('result',won?(first?'首次过关！':'再次过关！'):'本局结束',msg,'再玩一次',won?'win':'loss','得分 '+score+'　'+(record?'新纪录！':'最高 '+best[id]));
+    if(won){$('#clearResult').hidden=false;updateClears()}
   }
   function draw(){
     ctx.save();ctx.setTransform(2,0,0,2,0,0);
@@ -305,9 +333,10 @@
       const dx=e.changedTouches[0].clientX-startX;
       if(Math.abs(dx)>45)feature(slide-Math.sign(dx));
     };
-    for(const f of ['全部','上新','策略','动作','益智','休闲','收藏']){
+    for(const f of ['全部','上新','策略','动作','益智','休闲','已过关','收藏']){
       const btn=document.createElement('button');
       btn.innerHTML=(f==='收藏'?icon('heart'):'')+f;
+      if(f==='已过关')btn.innerHTML+='<span id="clearProgress"></span>';
       btn.setAttribute('aria-pressed',filter===f);
       btn.onclick=()=>{
         filter=f;
@@ -324,6 +353,7 @@
     $('#go').onclick=go;$('#pause').onclick=pause;
     $('#exit').onclick=$('#home').onclick=leave;
     $('#retry').onclick=()=>{unlock();fresh(false)};
+    clears.init(catalog.map(g=>g.id),updateClears);
     renderList();
     if(location.hash)show(location.hash.slice(1));
   };
