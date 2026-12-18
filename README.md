@@ -1,18 +1,49 @@
 # 一二布布游乐园
 
-**[打开游乐园，免费玩 10 款小游戏](https://technology1521.github.io/yier-bubu-games/)**
+**[打开游乐园，免费玩 30 款小游戏](https://technology1521.github.io/yier-bubu-games/)**
 
 和一二守住野餐篮，带布布穿过云层，或者用一颗小樱桃合出大西瓜。手机和电脑都能玩，无需注册或安装。喜欢这个小游乐园，欢迎点一下仓库右上角的 **Star** ⭐
 
-[![游戏大厅与十款小游戏](preview.jpg)](https://technology1521.github.io/yier-bubu-games/)
+[![一二布布游乐园大厅](preview.jpg)](https://technology1521.github.io/yier-bubu-games/)
 
-## 22 位装扮伙伴
+## 62 套角色装扮
 
 点大厅里的「角色图鉴」可以翻看全部角色，查看招式和触发条件，也可以直接进入对应游戏。对局中点顶部的角色头像即可暂停查看本局技能。
 
 [![角色图鉴](roles.jpg)](https://technology1521.github.io/yier-bubu-games/#picnic)
 
-## 选一款开玩
+[![第二批 40 套专属装扮](more-roles.jpg)](https://technology1521.github.io/yier-bubu-games/?tab=new)
+
+## [新上架的 20 款游戏](https://technology1521.github.io/yier-bubu-games/?tab=new)
+
+[![新游戏封面](new.jpg)](https://technology1521.github.io/yier-bubu-games/?tab=new)
+
+游戏 | 玩法 | 操作
+--- | --- | ---
+[蜂蜜打砖块](https://technology1521.github.io/yier-bubu-games/#brick) | 反弹破砖 | 轻点发球，左右拖动挡板接球
+[篮球投投乐](https://technology1521.github.io/yier-bubu-games/#hoop) | 定点投篮 | 等圆点进入绿区，轻点投篮
+[飞越风车谷](https://technology1521.github.io/yier-bubu-games/#glide) | 点按飞行 | 连续轻点上升，松开让风筝下降
+[矿车寻宝](https://technology1521.github.io/yier-bubu-games/#rail) | 三轨变道 | 点击目标轨道或左右滑动变道
+[星球跳跳跳](https://technology1521.github.io/yier-bubu-games/#orbit) | 星际跳跃 | 等虚线末端对准星球，点击起跳
+[深海钓鱼记](https://technology1521.github.io/yier-bubu-games/#fish) | 海湾垂钓 | 点水面下钩，鱼上钩后按住收线
+[蘑菇敲敲乐](https://technology1521.github.io/yier-bubu-games/#whack) | 反应挑战 | 点击红蘑菇和金蘑菇，避开紫色刺菇
+[数字叠叠乐](https://technology1521.github.io/yier-bubu-games/#tiles) | 滑动合成 | 滑动棋盘或按方向键，把相同数字合在一起
+[小熊搬箱子](https://technology1521.github.io/yier-bubu-games/#push) | 仓库推箱 | 滑动或点一二旁边的格子，也可用方向键
+[花园接水管](https://technology1521.github.io/yier-bubu-games/#pipes) | 旋转接水 | 点管道顺时针旋转，蓝色表示已经通水
+[方块拼拼乐](https://technology1521.github.io/yier-bubu-games/#blocks) | 积木消行 | 选积木后点左上落点，也可直接拖到棋盘
+[拼图小画家](https://technology1521.github.io/yier-bubu-games/#slide) | 滑块拼画 | 点空格旁的画片，按 1 到 8 的顺序排列
+[萤火点灯节](https://technology1521.github.io/yier-bubu-games/#lights) | 十字点灯 | 点灯会切换十字范围，重复点一次可以还原
+[点心连连看](https://technology1521.github.io/yier-bubu-games/#link) | 点心配对 | 依次点相同点心，连线最多拐两次，可以绕外圈
+[森林五子棋](https://technology1521.github.io/yier-bubu-games/#chess) | 连珠对弈 | 点交叉点落子，先连成五子获胜。
+[海滩寻贝壳](https://technology1521.github.io/yier-bubu-games/#mine) | 海滩扫雷 | 先点沙地，切换插旗标记可疑格。
+[熊熊农场](https://technology1521.github.io/yier-bubu-games/#farm) | 种植经营 | 点种子，点空地播种，成熟后点作物收获。
+[寿司小铺](https://technology1521.github.io/yier-bubu-games/#sushi) | 接单料理 | 照上方订单依次点选食材，金框标出下一份。
+[节拍音乐会](https://technology1521.github.io/yier-bubu-games/#beat) | 节奏点击 | 音符碰到金线时点对应列，也可按 D、F、J、K。
+[靶心神箭手](https://technology1521.github.io/yier-bubu-games/#arch) | 风向射箭 | 按住弓向左下拉，沿虚线瞄准，松手发射。
+
+![新增游戏手机画面](more-games.jpg)
+
+## 最初的 10 款游戏
 
 游戏 | 玩法 | 小技巧
 --- | --- | ---
@@ -38,10 +69,10 @@
 项目使用原生 JavaScript、Canvas 和 SVG，无需构建。网站由 GitHub Pages 从 `main` 分支根目录发布。自行部署到 Linux 时，复制 HTML、CSS、JS、`art/`、`games/` 和预览图到静态站点目录即可。
 
 - `park.js` 负责游戏大厅、触控和键盘输入、角色动画、音效及本地记录。
-- `roles.js` 列出每款游戏的角色、造型和技能说明。角色图存放在 `art/roles/`。
-- `games/defense.js`、`games/arcade.js`、`games/puzzle.js` 分别实现策略、动作和益智玩法。
+- `roles.js` 列出首批游戏的角色、造型和技能说明。角色图存放在 `art/roles/`。
+- `games/defense.js`、`games/arcade.js`、`games/puzzle.js` 分别实现首批的策略、动作和益智玩法。第二批游戏和角色说明见 `games/motion.js`、`games/brain.js` 和 `games/field.js`。
 - `covers.js` 和 `scenes.js` 绘制游戏封面和推荐场景。
-- 新增游戏时在 `park.js` 的目录中填入游戏信息，通过 `window.register(id, factory)` 注册。画布使用 480 × 640 逻辑坐标，每帧调用 `update(dt)` 和 `draw(ctx)`，时间单位为秒。
+- 新增游戏时通过 `window.addParkGame` 注册游戏信息、造型和技能说明，通过 `window.register(id, factory)` 注册。画布使用 480 × 640 逻辑坐标，每帧调用 `update(dt)` 和 `draw(ctx)`，时间单位为秒。
 
 欢迎通过 Issues 提交反馈。遇到操作问题时，请附上游戏名、浏览器和复现步骤。
 

@@ -201,6 +201,10 @@ canvas{width:100%;aspect-ratio:3/4;display:block;touch-action:none;outline:none;
 #chapter{font-size:14px;min-width:54px;text-align:center}
 #bookPlay{display:flex;margin:16px auto 5px;font-size:16px;min-height:42px}
 body:has(#book[open]){overflow:hidden}
+#filters button:nth-child(2)[aria-pressed=false]{color:#d54d2d;background:#ffead8}
+#filters button:nth-child(2):before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+@media(max-width:620px){#filters button{padding-inline:1.1vw;gap:3px}.label b{letter-spacing:0}}
+@media(max-width:365px){#filters button:nth-child(2):before,#filters button svg{display:none}}
 @media(max-width:1090px){.shelf{flex-wrap:wrap;gap:14px}#filters{order:3;width:100%}}
 @media(max-width:620px){
  .choices{gap:6px}

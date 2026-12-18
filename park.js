@@ -27,6 +27,15 @@
     return pics.get(name);
   };
   const roles=window.parkRoles;
+  const recent = new Set();
+  window.addParkGame=(id,title,group,genre,help,hint,autoIntro,skills)=>{
+    if(byId.has(id)||skills.length!==2)throw new Error('游戏资料不完整 '+id);
+    const game={id,title,group,genre,help,hint,autoIntro};
+    recent.add(id);
+    catalog.push(game);
+    byId.set(id,game);
+    roles[id]=skills.map((skill,i)=>[id+(i?'-b':'-a'),...skill]);
+  };
   function pet(c,role,x,y,size,pose='idle',t=0){
     const slot=role==='extra'?2:Number(role==='mint');
     const [name]=roles[current.id][slot];
@@ -69,7 +78,7 @@
   }
   function openBook(){
     if(current&&mode==='play')pause();
-    showRoles(current?.id||picks[slide][0]);
+    showRoles(current?.id||(filter==='上新'?'brick':picks[slide][0]));
     $('#bookPlay').hidden=!!current;
     $('#chapters').hidden=!!current;
     $('#book').showModal();
@@ -119,7 +128,7 @@
     ['meadow','躲开小怪，收集星星，坚持 60 秒！'],
     ['blend','碰一碰小水果，合成一颗大西瓜！']
   ];
-  let slide=0,filter='全部',startX=null;
+  let slide=0,filter=new URLSearchParams(location.search).get('tab')==='new'?'上新':'全部',startX=null;
   const phone=matchMedia('(max-width:620px)');
   function feature(n){
     slide=(n+picks.length)%picks.length;
@@ -130,7 +139,7 @@
     [...$('#dots').children].forEach((el,i)=>el.setAttribute('aria-pressed',i===slide));
   }
   function renderList(){
-    const list=catalog.filter(g=>filter==='全部'||g.group===filter||(filter==='收藏'&&likes.has(g.id)));
+    const list=catalog.filter(g=>filter==='全部'||g.group===filter||(filter==='收藏'&&likes.has(g.id))||(filter==='上新'&&recent.has(g.id)));
     $('#cards').replaceChildren();
     for(const game of list){
       const {id,title,genre}=game;
@@ -225,7 +234,7 @@
     $('#lobby').hidden=true;$('#room').hidden=false;
     document.body.classList.add('playing');
     for(const [file] of roles[id]){getPic('roles/'+file);getPic('roles/'+file+'-blink')}
-    fresh(['meadow','dash','pair','snake'].includes(id));
+    fresh(current.autoIntro??['meadow','dash','pair','snake'].includes(id));
   }
   function launch(id){
     unlock();sound('tap');
@@ -259,6 +268,8 @@
   canvas.onpointermove=e=>{if(pointer===e.pointerId)input('move',e)};
   canvas.onpointerup=e=>{if(pointer===e.pointerId){pointer=null;input('up',e)}};
   canvas.onpointercancel=e=>{if(pointer===e.pointerId){pointer=null;pause()}};
+  // Keep touch drags inside the board and suppress browser fling gestures.
+  canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   canvas.oncontextmenu=e=>e.preventDefault();
   window.addEventListener('keydown',e=>{
     if($('#book').open||!current||e.metaKey||e.altKey||e.ctrlKey)return;
@@ -294,7 +305,7 @@
       const dx=e.changedTouches[0].clientX-startX;
       if(Math.abs(dx)>45)feature(slide-Math.sign(dx));
     };
-    for(const f of ['全部','策略','动作','益智','休闲','收藏']){
+    for(const f of ['全部','上新','策略','动作','益智','休闲','收藏']){
       const btn=document.createElement('button');
       btn.innerHTML=(f==='收藏'?icon('heart'):'')+f;
       btn.setAttribute('aria-pressed',filter===f);
@@ -305,7 +316,11 @@
       };
       $('#filters').append(btn);
     }
-    $('#random').onclick=()=>launch(catalog[Math.floor(Math.random()*catalog.length)].id);
+    $('#random').onclick=()=>{
+      const choices=[...document.querySelectorAll('.launch')];
+      if(choices.length)launch(choices[Math.floor(Math.random()*choices.length)].dataset.id);
+      else launch(catalog[Math.floor(Math.random()*catalog.length)].id);
+    };
     $('#go').onclick=go;$('#pause').onclick=pause;
     $('#exit').onclick=$('#home').onclick=leave;
     $('#retry').onclick=()=>{unlock();fresh(false)};
