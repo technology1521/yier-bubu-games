@@ -299,3 +299,20 @@ body:has(#book[open]){overflow:hidden}
  #roster p{font-size:13px}
  #roster h3{font-size:15px}
 }
+
+#filters button:nth-child(3)[aria-pressed=false]{background:#e8e3ff;color:#664690}
+@media(max-width:1240px){
+  .shelf{flex-wrap:wrap;gap:14px}
+  #filters{order:3;width:100%}
+}
+@media(max-width:740px){
+  #filters{gap:5px;flex-wrap:wrap;justify-content:flex-start}
+  #filters button{padding:7px 10px}
+}
+@media(max-width:540px){
+  #filters{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px 3px}
+  #filters button{grid-column:span 2;min-height:34px;padding:5px 0;background:#fff2df}
+  #filters button:nth-child(8),#filters button:nth-child(9){grid-column:span 3}
+  #filters button[aria-pressed=true]{color:white;background:var(--peach)}
+  #filters button:nth-child(9) svg{display:block}
+}

@@ -36,6 +36,7 @@
     c.drawImage(im,0,0,im.naturalWidth,h,x-size/2,y-size*.43,size,size*.86);
   }
   const recent = new Set();
+  const isBoard=id=>id==='chess'||id==='xiangqi';
   window.addParkGame=(id,title,group,genre,help,hint,autoIntro,skills)=>{
     if(byId.has(id)||skills.length!==2)throw new Error('游戏资料不完整 '+id);
     const game={id,title,group,genre,help,hint,autoIntro};
@@ -86,7 +87,7 @@
   }
   function openBook(){
     if(current&&mode==='play')pause();
-    showRoles(current?.id||(filter==='上新'?'brick':picks[slide][0]));
+    showRoles(current?.id||(filter==='儿童'?'maze':filter==='上新'?'xiangqi':picks[slide][0]));
     $('#bookPlay').hidden=!!current;
     $('#chapters').hidden=!!current;
     $('#book').showModal();
@@ -132,11 +133,14 @@
     });
   }
   const picks=[
+    ['xiangqi','执红先行，和布布下一盘！'],
+    ['maze','走过弯弯小路，找出藏起来的宝藏！'],
     ['picnic','和一二布布一起，守住美味野餐篮！'],
     ['meadow','躲开小怪，收集星星，坚持到最后！'],
     ['blend','碰一碰小水果，合成一颗大西瓜！']
   ];
-  let slide=0,filter=new URLSearchParams(location.search).get('tab')==='new'?'上新':'全部',startX=null;
+  const tab=new URLSearchParams(location.search).get('tab');
+  let slide=0,filter=tab==='kids'?'儿童':tab==='new'?'上新':'全部',startX=null;
   const phone=matchMedia('(max-width:620px)');
   function feature(n){
     slide=(n+picks.length)%picks.length;
@@ -173,6 +177,9 @@
   }
   function renderList(){
     const list=catalog.filter(g=>filter==='全部'||g.group===filter||(filter==='收藏'&&likes.has(g.id))||(filter==='上新'&&recent.has(g.id))||(filter==='已过关'&&clears.has(g.id)));
+    // Bring the newest collection to the front without disturbing roster indexes.
+    const priority=g=>g.id==='xiangqi'?0:g.group==='儿童'?1:2;
+    list.sort((a,b)=>priority(a)-priority(b));
     $('#cards').replaceChildren();
     for(const game of list){
       const {id,title,genre}=game;
@@ -181,7 +188,7 @@
       card.innerHTML='<button class="launch" aria-label="玩'+title+'" data-id="'+id+'"><span aria-hidden="true" class="cover">'+
         window.coverArt(id)+'<span class="cleared" hidden>'+icon('check')+'已过关</span></span><span class="label"><b>'+title+'</b><small>'+
         (Object.hasOwn(best,id)?'最高 '+best[id]+' 分':genre)+'</small><small class="levelMeta">'+icon('players')+
-        (id==='chess'?'对弈':campaign.speed(id)?'竞速':'比拼')+' · '+campaign.progress(id)+'/'+campaign.limit(id)+' 关</small>'+
+        (isBoard(id)?'对弈':campaign.speed(id)?'竞速':'比拼')+' · '+campaign.progress(id)+'/'+campaign.limit(id)+' 关</small>'+
         '<small class="players">'+icon('players')+'<span></span></small><i>'+icon('play')+'</i></span></button>'+
         '<button class="like">'+icon('heart')+'</button>';
       card.querySelector('.launch').onclick=()=>launch(id);
@@ -223,13 +230,13 @@
   }
   const duelPanel=$('#duelPanel');
   function duelControls(active){
-    const chess=current.id==='chess';
+    const chess=isBoard(current.id);
     $('#gameMenu').hidden=active;
     $('#raceBar').hidden=!active||chess;
     $('#cancelDuel').textContent=chess?'返回人机对战':'返回单人闯关';
     for(const id of ['#pause','#retry','#inGameBook'])$(id).hidden=active;
     $('#hint').textContent=active?'好友对战 · 双方同意后可再来一局':current.hint;
-    canvas.setAttribute('aria-label',active&&chess?'森林五子棋好友对战，轮流点击交叉点落子':current.title+'。'+current.help);
+    canvas.setAttribute('aria-label',active&&chess?current.title+'好友对战，轮流走棋':current.title+'。'+current.help);
   }
   function closeDuel(leaving=true){
     clearTimeout(finishTimer);
@@ -331,13 +338,16 @@
       finishTimer=setTimeout(()=>{
         if(match!==duel||!match.connected||!match.result)return;
         const won=match.result===match.color,drawn=match.result===3;
-        const color=match.result===1?'黑棋':'白棋';
+        const xiangqi=current.id==='xiangqi';
+        const color=xiangqi?(match.result===1?'红方':'黑方'):(match.result===1?'黑棋':'白棋');
+        const detail=xiangqi?color+'获胜，双方共走了 '+match.moves.length+' 手。':
+          color+'连成五子，双方共下了 '+match.moves.length+' 手。';
         const first=settled!==match.round;
         settled=match.round;
-        if(first&&won)clears.win('chess');
+        if(first&&won)clears.win(current.id);
         if(first)sound(won?'win':'bad');
         overlay('result',drawn?'平局！':won?'你赢了！':'好友赢了！',
-          drawn?'棋盘已满，双方平分秋色。':color+'连成五子，双方共下了 '+match.moves.length+' 手。','再来一局',won?'win':drawn?'rest':'loss');
+          drawn?'双方平分秋色。':detail,'再来一局',won?'win':drawn?'rest':'loss');
         if(won){$('#clearResult').hidden=false;updateClears()}
         renderDuel(match);
       },850);
@@ -352,7 +362,7 @@
     lovePointers.clear();
   }
   function startDuel(id,host,n=level){
-    const chess=current.id==='chess';
+    const chess=isBoard(current.id);
     const path='#'+current.id+'/'+(chess?'':n+'/')+id;
     const challenge=chess?null:{id:current.id,level:n,speed:campaign.speed(current.id)};
     if(host){
@@ -361,13 +371,13 @@
     }
     const base=location.protocol==='file:'?'https://technology1521.github.io/yier-bubu-games/':location.origin+location.pathname;
     $('#inviteLink').value=base+path;
-    $('#copyNotice').textContent=chess?'首局你执黑先手，请保持房间打开':(challenge.speed?'同关竞速':'同关比分')+' · 请保持房间打开';
+    $('#copyNotice').textContent=chess?'首局你执'+(current.id==='xiangqi'?'红':'黑')+'先手，请保持房间打开':(challenge.speed?'同关竞速':'同关比分')+' · 请保持房间打开';
     [...document.querySelectorAll('.seats img')].forEach((el,i)=>{el.src='art/roles/'+roles[current.id][i][0]+'.webp'});
     $('#shareInvite').hidden=!navigator.share;
     duelControls(true);
     cancelAnimationFrame(raf);keys.clear();clearPointers();
     mode='waiting';veil.hidden=true;
-    duel=window.ParkDuel.create(id,host,renderDuel,challenge);
+    duel=window.ParkDuel.create(id,host,renderDuel,challenge,current.id);
     game=build(chess?1:n,chess?duel:null);
     draw();
     duel.retry();
@@ -477,7 +487,7 @@
     const invite=/^([a-z]+)\/(?:(\d{1,3})\/)?([a-f0-9]{32})$/.exec(id);
     if(invite){
       id=invite[1];
-      if(id==='chess'?invite[2]!==undefined:!(Number(invite[2])>=1&&Number(invite[2])<=campaign.limit(id))){hide();return}
+      if(isBoard(id)?invite[2]!==undefined:!(Number(invite[2])>=1&&Number(invite[2])<=campaign.limit(id))){hide();return}
     }
     if(!byId.has(id)){hide();return}
     closeDuel();solo=null;
@@ -585,7 +595,7 @@
       dot.setAttribute('aria-label','推荐 '+byId.get(id).title);
       dot.onclick=()=>feature(i);$('#dots').append(dot);
     });
-    feature(0);
+    feature(filter==='儿童'?1:0);
     phone.addEventListener('change',()=>feature(slide));
     $('#next').onclick=()=>feature(slide+1);$('#prev').onclick=()=>feature(slide-1);
     $('#start').onclick=()=>launch(picks[slide][0]);
@@ -594,13 +604,19 @@
       const dx=e.changedTouches[0].clientX-startX;
       if(Math.abs(dx)>45)feature(slide-Math.sign(dx));
     };
-    for(const f of ['全部','上新','策略','动作','益智','休闲','已过关','收藏']){
+    for(const f of ['全部','上新','儿童','策略','动作','益智','休闲','已过关','收藏']){
       const btn=document.createElement('button');
       btn.innerHTML=(f==='收藏'?icon('heart'):'')+f;
       if(f==='已过关')btn.innerHTML+='<span id="clearProgress"></span>';
       btn.setAttribute('aria-pressed',filter===f);
       btn.onclick=()=>{
         filter=f;
+        if(f==='儿童')feature(1);
+        if(f==='策略'||f==='上新')feature(0);
+        const url=new URL(location.href);
+        if(f==='儿童'||f==='上新')url.searchParams.set('tab',f==='儿童'?'kids':'new');
+        else url.searchParams.delete('tab');
+        history.replaceState(history.state,'',url);
         for(const el of $('#filters').children)el.setAttribute('aria-pressed',el===btn);
         renderList();
       };

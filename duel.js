@@ -14,7 +14,7 @@
   });
 
   // 0 = in progress, 1/2 = winning color, 3 = draw, -1 = illegal history.
-  function outcome(moves) {
+  function gomokuOutcome(moves) {
     if (!Array.isArray(moves) || moves.length > 121) return -1;
     const board = new Uint8Array(121);
     for (let i = 0; i < moves.length; i++) {
@@ -41,8 +41,10 @@
 
   // Only the host accepts moves and advances the round. A reconnecting guest
   // receives a full, validated snapshot rather than retrying a stale move.
-  function create(room, host, onChange, challenge=null) {
-    const key = 'yibu.duel.' + (host ? 'host.' : 'guest.') + room;
+  function create(room, host, onChange, challenge=null, boardId='chess') {
+    const xiangqi=!challenge && boardId==='xiangqi';
+    const outcome=xiangqi ? window.ParkXiangqi.outcome : gomokuOutcome;
+    const key = (xiangqi?'yibu.duel.xiangqi.':'yibu.duel.') + (host ? 'host.' : 'guest.') + room;
     let saved;
     try { saved = JSON.parse(sessionStorage.getItem(key)); } catch {}
     const seat = validToken(saved?.seat) ? saved.seat : token();
@@ -52,7 +54,7 @@
     let result = outcome(moves), ready = [false, false];
     let peer, channel, retry, deadline, heartbeat, lastSeen, closed = false, stopped = false;
     let connected = false, listening = false, pending = false, message = '', failures = 0;
-    const address = challenge ? 'yibu-'+challenge.id+'-'+challenge.level+'-'+room : 'yibu-chess-' + room;
+    const address = challenge ? 'yibu-'+challenge.id+'-'+challenge.level+'-'+room : 'yibu-'+boardId+'-' + room;
     const local = host ? 0 : 1;
     let running=false, reports=[null,null], rival='', lastUpdate=0;
     const validReport = row => row && typeof row.clear==='boolean' && typeof row.giveUp==='boolean' &&
@@ -131,8 +133,9 @@
       snapshot();
     }
     function play(pos) {
-      if (!connected || result || pending || game.color !== moves.length % 2 + 1 ||
-        !Number.isInteger(pos) || pos < 0 || pos >= 121 || moves.includes(pos)) return;
+      if (challenge || !connected || result || pending || game.color !== moves.length % 2 + 1 ||
+        !Number.isInteger(pos) || pos < 0) return;
+      if (xiangqi ? outcome([...moves,pos]) < 0 : pos >= 121 || moves.includes(pos)) return;
       if (host) accept(pos, game.color);
       else pending = send({ kind:'move', pos, round, step:moves.length });
     }

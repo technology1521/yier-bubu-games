@@ -1,11 +1,12 @@
-// Layered landscapes for the three featured games.
+// Layered landscapes for featured games.
 window.parkScene=(id,phone)=>{
-  const night=id==='meadow',fruit=id==='blend';
+  const night=id==='meadow',fruit=id==='blend',board=id==='xiangqi',maze=id==='maze';
   const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
   const use=(name,x,y,s=1,r=0)=>'<use href="#hero-'+name+'" transform="translate('+x+' '+y+') rotate('+r+') scale('+s+')"/>';
   const pic=(name,x,y,w,h,angle,delay='')=>'<g transform="rotate('+angle+' '+(x+w/2)+' '+(y+h/2)+')"><image href="art/'+name+'.webp" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" class="float '+delay+'"/></g>';
   const wrap=(name,inner)=>'<g id="hero-'+name+'">'+inner+'</g>';
-  const sky=night?['#7588d8','#e0cfff']:fruit?['#ffbe9d','#fff3b3']:['#81dafa','#e7f9ff'];
+  const sky=board?['#ffb881','#ffe7a3']:night?['#7588d8','#e0cfff']:fruit?['#ffbe9d','#fff3b3']:['#81dafa','#e7f9ff'];
+  const medal=(x,y,symbol,tone)=>'<g transform="translate('+x+' '+y+')"><circle cy="7" r="41" fill="#ad5f32"/><circle r="41" fill="#ffe2a4" stroke="#934c2f" stroke-width="3"/><circle r="33" fill="#fff0c7" stroke="'+tone+'" stroke-width="2"/><text y="16" text-anchor="middle" font-size="46" font-weight="900" fill="'+tone+'" stroke="none">'+symbol+'</text></g>';
   const view=phone?'50 0 680 320':'0 0 1160 320';
   const shift=phone?'translate(-73 48) scale(.73 .735)':'';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" preserveAspectRatio="none">
@@ -36,9 +37,9 @@ window.parkScene=(id,phone)=>{
       <ellipse cx="815" cy="265" rx="269" ry="40" fill="#6ca848" opacity=".35"/>
       <path d="M635 201L979 196 1112 285Q1118 293 1105 293L517 302Q507 301 514 294Z" fill="url(#hcheck)" stroke="#fffcda" stroke-width="6"/>
       <ellipse cx="815" cy="250" rx="172" ry="21" fill="#c85943" opacity=".2"/>
-      ${night?pic('roles/star',603,13,224,237,-9)+pic('roles/moon',804,19,216,225,8,'later'):fruit?pic('roles/berry',604,23,223,235,-9)+pic('roles/lemon',797,32,215,225,9,'later'):pic('roles/potato',795,18,222,245,6,'later')+pic('roles/carrot',606,11,230,250,-7)}
-      ${night?use('star',587,219,2.4,-13):fruit?use('berry',613,211,2.8,-20):use('basket',611,217,.93,-6)}
-      ${use('berry',727,272,.78,28)}${use('berry',961,264,.94,-28)}
+      ${board||maze?pic('roles/'+id+'-a',590,4,238,251,-8)+pic('roles/'+id+'-b',798,7,232,245,7,'later'):night?pic('roles/star',603,13,224,237,-9)+pic('roles/moon',804,19,216,225,8,'later'):fruit?pic('roles/berry',604,23,223,235,-9)+pic('roles/lemon',797,32,215,225,9,'later'):pic('roles/potato',795,18,222,245,6,'later')+pic('roles/carrot',606,11,230,250,-7)}
+      ${board?medal(602,214,'帅','#bf3928')+medal(1007,217,'将','#3a4558'):maze?use('star',594,221,2.2,-11):night?use('star',587,219,2.4,-13):fruit?use('berry',613,211,2.8,-20):use('basket',611,217,.93,-6)}
+      ${board?'<g transform="translate(703 212) skewX(-15)"><rect width="242" height="73" rx="7" fill="#ffd48d" stroke="#92502b" stroke-width="4"/><path d="M9 10h224M9 26h224M9 44h224M9 62h224'+repeat(9,i=>'M'+(9+28*i)+' 10V62')+'" stroke="#b47e48" fill="none"/><g fill="#c33f2a"><ellipse cx="36" cy="45" rx="13" ry="9"/><ellipse cx="149" cy="61" rx="13" ry="9"/></g><g fill="#494558"><ellipse cx="120" cy="26" rx="13" ry="9"/><ellipse cx="203" cy="10" rx="13" ry="9"/></g></g>':maze?'<path d="M671 277H741V243H802V276H902V243H973" stroke="#fffbe6" stroke-width="12" stroke-linejoin="round" fill="none"/>'+use('star',975,238,1.2):use('berry',727,272,.78,28)+use('berry',961,264,.94,-28)}
       <g class="float"><path d="M815 51C774 24 818 5 822 28C843 6 868 39 815 51" fill="#ff7584" stroke="#fff" stroke-width="4"/></g>
       ${use('star',598,106,.8,-12)}${use('star',998,80,1.03,16)}
       ${[[751,19],[650,70],[565,160],[938,37],[1034,104],[856,62]].map(([x,y])=>use('shine',x,y,.77)).join('')}

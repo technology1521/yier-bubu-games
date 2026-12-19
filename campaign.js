@@ -4,7 +4,8 @@
   const memory = new Map();
   const limits = {sling:10,love:4,chess:120};
   const limit = id => limits[id] || (['picnic','orchard'].includes(id) ? 300 : 100);
-  const speed = new Set(['tiles','push','pipes','slide','lights','link','mine','pair','bubble','snake','sushi','stack','blend']);
+  const speed = new Set(['tiles','push','pipes','slide','lights','link','mine','pair','bubble','snake','sushi','stack','blend',
+    'maze','echo','odd','paint','dots','shadow','count','math','clock','sort','pattern','balance']);
   const stages=['入门','进阶','挑战','高手','专家'];
   function band(id,n){
     if(id==='chess')return window.ParkGomoku.settings(n).title;
@@ -12,6 +13,13 @@
     return stages[max<5?Math.round((n-1)*4/(max-1)):Math.floor((n-1)*5/max)];
   }
   const tips={
+    xiangqi:'点己方棋子看落点，先看将帅是否安全。',
+    maze:'先找到终点，遇到岔路时试着往回走。',echo:'跟着亮起的顺序，一拍一拍敲出来。',
+    odd:'从左到右逐行找，比较颜色、形状和方向。',paint:'先选颜色，再按样图给画面上色。',
+    dots:'先找最小的数字，按顺序把点连起来。',shadow:'看外轮廓，留意角和弧线的方向。',
+    count:'从左到右数，数过的别再数一次。',math:'加法把两组放一起，减法拿走一部分。',
+    clock:'短针指小时，长针指分钟。',sort:'看看物品有什么共同点，再给它们分组。',
+    pattern:'先找到重复的一小段，再猜下一个。',balance:'天平哪边低，哪边就更重。',
     picnic:'观察路线和波次，提前留钱升级火力。',orchard:'留意各路来敌，给后排留出产蜜位。',
     meadow:'先留好退路，怪物聚集时再穿过空隙。',dash:'留一次空中跳跃应付连续障碍。',bubble:'先清支撑点，让下方泡泡一起掉落。',
     snake:'沿场地边缘绕行，给回头留出空间。',stack:'尽量连续对齐，补回松饼宽度。',

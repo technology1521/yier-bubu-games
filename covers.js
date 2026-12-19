@@ -253,7 +253,11 @@
     lights:['#334293','#c477ba'], link:['#ff80af','#ffecc4'], chess:['#8adbaf','#dbf786'],
     mine:['#60cdff','#fff8ba'], farm:['#7bd5f7','#fff7bc'], sushi:['#f97968','#ffc89d'],
     beat:['#744ddd','#ed82e1'], arch:['#78c7fd','#f7ffb7'],
-    sling:['#72c9ff','#fff1ad'], love:['#9b8bf0','#ffd1dc']
+    sling:['#72c9ff','#fff1ad'], love:['#9b8bf0','#ffd1dc'],
+    xiangqi:['#f49865','#ffe9b1'], maze:['#85dcff','#e4ffc3'],echo:['#6845bc','#ffc2da'],
+    odd:['#fbb261','#fdedb8'],paint:['#86e8eb','#ffd4df'],dots:['#5863cc','#d0a3f5'],
+    shadow:['#5356a6','#f2aecc'],count:['#5dcfbe','#fff8b0'],math:['#81c8fd','#c5f2f1'],
+    clock:['#ff94ae','#fff7b2'],sort:['#aadd79','#fff2b6'],pattern:['#ffadce','#ffffc4'],balance:['#77ded9','#b5edff']
   };
   function newCover(id,idx) {
     let back='',front='';
@@ -272,7 +276,59 @@
     let artist=pair
       ? pet('roles/'+id+'-a',111,103,157,-8)+pet('roles/'+id+'-b',209,110,151,8)
       : pet('roles/'+id+(idx%2?'-b':'-a'),offset?122:162,101,173,idx%2?7:-7);
+    const glyph=(x,y,val,s=30,col='#533631')=>'<text x="'+x+'" y="'+y+'" font-size="'+s+'" text-anchor="middle" font-weight="900" fill="'+col+'" stroke="none">'+val+'</text>';
+    const token=(x,y,v,tint)=>dot(x,y+4,36,'#965328')+dot(x,y,36,'@caramel')+dot(x,y-1,31,'@cream')+glyph(x,y+11,v,36,tint);
+    const toys=['@pink','@blue','@lime','@gold','@grape'];
+    const note=(x,y,s)=>g(x,y,s,-16,oval(0,0,13,9,'#fff')+box(7,-42,6,42,3,'#fff')+path('M8 -40L36 -31V-19L9 -29Z','#fff'));
     switch(id){
+      case 'xiangqi':
+        back=box(0,24,320,156,0,'#ffd192')+repeat(9,i=>line('M'+(i*37+12)+' 25v154','#b76c40',2))+
+          repeat(5,i=>line('M0 '+(25+38*i)+'H320','#b76c40',2))+line('M120 24L198 101M198 24L120 101','#b76c40',2);
+        artist=pet('roles/xiangqi-a',108,99,176,-7)+pet('roles/xiangqi-b',214,98,167,8);
+        front=token(55,152,'帅','#bd3a2b')+token(267,151,'将','#273853');break;
+      case 'maze':
+        back=fieldBg()+line('M12 47H144V100H249V40H304V164H175V195M56 37V145H117V112','#488c55',25)+
+          line('M12 42H144V95H249V35H304V159H175V190M56 32V140H117V107','#b2ed6a',18);
+        front=star(241,161,1.2,20)+repeat(5,i=>dot(36+i*31,173+Math.sin(i)*9,4,'#fff'));break;
+      case 'echo':
+        back=repeat(4,i=>line('M0 '+(51+21*i)+'q70 40 143 0t180 12','#ffd4ed88',3))+note(40,108,.85)+note(266,65,.8);
+        front=repeat(4,i=>g(64+i*64,175+(i%2?5:-4),1,i*6-8,box(-25,-10,50,32,7,toys[i])+oval(0,-9,25,10,'@cream')));break;
+      case 'odd':
+        back=repeat(15,i=>star((i%5)*67+25,Math.floor(i/5)*66+35,.77,10,i===13?'@rose':'@gold'));
+        front=line('M236 136l45 48','#64352b',19)+line('M236 136l45 48','#f6b665',9)+dot(228,118,46,'#64423d')+dot(228,118,40,'#b4ecfa')+star(228,117,1.1,12,'@rose');break;
+      case 'paint':
+        back=repeat(6,i=>line('M-10 '+(14+27*i)+'Q135 '+(120+27*i)+' 340 '+(5+27*i),['#ff7868','#ffd95a','#a6e873','#63dbdc','#9d91f4','#ffa6d6'][i],21));
+        front=oval(233,159,66,34,'@cream',-10)+repeat(5,i=>dot(188+i*23,161+Math.sin(i)*13,11,toys[i]));break;
+      case 'dots':
+        back=repeat(22,i=>dot(13+(i*37)%293,10+(i*53)%182,2+i%3,'#fff9'));
+        front=line('M20 116L64 154L184 182L267 117L292 55','#fff',4)+[[20,116],[64,154],[184,182],[267,117],[292,55]].map(([x,y],i)=>dot(x,y,16,'@cream')+glyph(x,y+7,i+1,21)).join('');break;
+      case 'shadow':
+        artist=pet('roles/shadow-a',101,103,165,-9);
+        back=dot(238,103,77,'#ffe2ae')+dot(238,103,68,'#fff4d5');
+        front=dot(202,67,18,'#4a3e68')+dot(271,67,18,'#4a3e68')+box(186,57,103,86,38,'#4a3e68')+glyph(237,118,'?',49,'white')+star(164,168,.88);break;
+      case 'count':
+        back=fieldBg()+cloud(132,48,1.8);
+        front=repeat(3,i=>g(38+119*i,151+Math.sin(i*3)*14,.86,i*11-12,apple(0,0,.7,4)+glyph(0,12,i+1,33,'white')));break;
+      case 'math':
+        back=box(17,20,286,167,14,'@caramel')+box(25,28,270,151,9,'#448377')+glyph(244,80,'2+3',41,'#fffbe1')+glyph(249,120,'= ?',33,'#ffec71');
+        artist=pet('roles/math-a',114,103,165,-9);
+        front=box(210,170,68,8,4,'white')+star(41,156,.8);break;
+      case 'clock':
+        back=cloud(52,110)+cloud(179,147,1.4);
+        artist=pet('roles/clock-b',110,104,173,-8);
+        front=dot(234,114,63,'@caramel')+dot(234,112,56,'@cream')+
+          repeat(12,i=>g(234,112,1,i*30,box(-2,-51,4,8,2,'#9e6052')))+line('M234 72V112L263 126','#65443c',8)+dot(234,112,8,'@rose');break;
+      case 'sort':
+        back=box(0,143,320,63,0,'@table')+repeat(6,i=>tile(21+56*i,58+Math.sin(i)*17,8*i,toys[i%4]));
+        front=repeat(3,i=>box(26+95*i,148,81,51,8,toys[i])+box(21+95*i,144,91,12,5,'@cream')+star(67+95*i,175,.55));break;
+      case 'pattern':
+        back=repeat(8,i=>box(46*i-30,0,23,206,0,'#fff5'));
+        front=repeat(6,i=>i===5?tile(280,160,5,'@cream')+glyph(280,171,'?',30):i%2?dot(34+49*i,165,19,'@blue'):star(34+49*i,165,.85,-12,'@rose'));break;
+      case 'balance':
+        back=fieldBg()+cloud(254,41);
+        artist=pet('roles/balance-a',92,103,156,-12)+pet('roles/balance-b',225,103,155,12);
+        front=path('M125 198L160 118L195 198Z','@caramel','#8b5032',3)+line('M48 104L272 128','#76513e',9)+dot(160,116,11,'@gold')+
+          repeat(2,i=>g(49+i*222,158+i*22,1,0,line('M-38 0L0 -54L38 0','#673f31',3)+path('M-39 0Q0 49 39 0Z','@gold','#865639',3)+apple(0,-14,.39,6)));break;
       case 'brick':
         back+=repeat(21,i=>box(i%7*47-2,8+Math.floor(i/7)*25,44,22,5,['@orange','@gold','@cream'][i%3]));
         front=box(64,170,188,20,10,'@caramel')+box(64,164,188,19,9,'@jade')+piece(274,131,-5,'@gold')+star(38,111,.73);break;
