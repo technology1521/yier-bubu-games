@@ -356,11 +356,12 @@
       }
       $('#duelTitle').textContent=match.stopped?'连接已结束':match.available?(match.challenge?'邀请好友挑战第 '+match.challenge.level+' 关':'邀请好友下棋'):match.host?'双人房间':'好友对战';
       $('#duelMessage').textContent=match.message;
-      $('#retryDuel').hidden=!match.stopped;
+      $('#retryDuel').hidden=!(match.stopped||match.slow);
       $('#inviteTools').hidden=!match.available;
       $('#copyInvite').disabled=!match.available;
       return;
     }
+    $('#hint').textContent=(match.viaRelay?'好友对战 · 备用线路':'好友对战')+' · 双方同意后可再来一局';
     if(match.challenge){renderRace(match);return}
     if(mode==='waiting'||(mode==='result'&&!match.result)){
       $('#go').disabled=false;
@@ -400,20 +401,26 @@
   function startDuel(id,host,n=level){
     const chess=isBoard(current.id);
     const path='#'+current.id+'/'+(chess?'':n+'/')+id;
+    // Preserve the original PeerJS address for invitations shared before v2.
+    const v2=!!window.crypto?.subtle && ((host&&history.state?.hostRoom!==id) || new URLSearchParams(location.search).get('net')==='2');
+    const invitePath=(v2?'?net=2':'')+path;
     const challenge=chess?null:{id:current.id,level:n,speed:campaign.speed(current.id)};
     if(host){
       if(game&&mode!=='result')solo={game,mode,cells:[...$('#hud').children].map(el=>el.textContent)};
-      history.replaceState({...history.state,hostRoom:id},'',path);
+      const url=new URL(location.href);
+      if(v2)url.searchParams.set('net','2');else url.searchParams.delete('net');
+      url.hash=path;
+      history.replaceState({...history.state,hostRoom:id},'',url);
     }
     const base=location.protocol==='file:'?'https://technology1521.github.io/yier-bubu-games/':location.origin+location.pathname;
-    $('#inviteLink').value=base+path;
+    $('#inviteLink').value=base+invitePath;
     $('#copyNotice').textContent=window.ParkTactics?.isBoard(current.id)?'首局你是一二，先手。请保持房间打开':chess?'首局你执'+(current.id==='xiangqi'?'红':'黑')+'先手，请保持房间打开':(challenge.speed?'同关竞速':'同关比分')+' · 请保持房间打开';
     [...document.querySelectorAll('.seats img')].forEach((el,i)=>{el.src='art/roles/'+roles[current.id][i][0]+'.webp'});
     $('#shareInvite').hidden=!navigator.share;
     duelControls(true);
     cancelAnimationFrame(raf);keys.clear();clearPointers();
     mode='waiting';veil.hidden=true;
-    duel=window.ParkDuel.create(id,host,renderDuel,challenge,current.id);
+    duel=window.ParkDuel.create(id,host,renderDuel,challenge,current.id,v2);
     game=build(chess?1:n,chess?duel:null);
     draw();
     duel.retry();
@@ -422,7 +429,9 @@
     const restore=solo;
     solo=null;
     closeDuel();
-    history.replaceState({fromPark:!!history.state?.fromPark},'','#'+current.id);
+    const url=new URL(location.href);
+    url.searchParams.delete('net');url.hash=current.id;
+    history.replaceState({fromPark:!!history.state?.fromPark},'',url);
     duelControls(false);
     if(restore?.game){
       game=restore.game;
@@ -436,7 +445,7 @@
     const input=$('#inviteLink');
     try{
       await navigator.clipboard.writeText(input.value);
-      $('#copyNotice').textContent='链接已复制，发给一位好友吧！';
+      $('#copyNotice').textContent='已复制。发给好友后，请回到这个页面等候。';
     }catch{
       input.focus();input.select();input.setSelectionRange(0,input.value.length);
       $('#copyNotice').textContent='已选中链接，请长按或按 Ctrl+C 复制';
