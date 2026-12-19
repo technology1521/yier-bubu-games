@@ -35,12 +35,12 @@
     const h=side?149:151;
     c.drawImage(im,0,0,im.naturalWidth,h,x-size/2,y-size*.43,size,size*.86);
   }
-  const recent = new Set();
-  const isBoard=id=>id==='chess'||id==='xiangqi';
+  const freshGroups=['解谜','街机','谋略'];
+  const isBoard=id=>id==='chess'||id==='xiangqi'||window.ParkTactics?.isBoard(id);
+  const formatOf=id=>isBoard(id)?'对弈':campaign.speed(id)?'竞速':'比拼';
   window.addParkGame=(id,title,group,genre,help,hint,autoIntro,skills)=>{
     if(byId.has(id)||skills.length!==2)throw new Error('游戏资料不完整 '+id);
     const game={id,title,group,genre,help,hint,autoIntro};
-    recent.add(id);
     catalog.push(game);
     byId.set(id,game);
     roles[id]=skills.map((skill,i)=>[id+(i?'-b':'-a'),...skill]);
@@ -76,6 +76,7 @@
   function showRoles(id){
     const g=byId.get(id);
     $('#bookTitle').textContent=g.title;
+    $('#jumpGame').value=id;
     $('#roster').innerHTML=roles[id].map(([file,name,skill,desc])=>
       '<article><img src="art/roles/'+file+'.webp" alt=""><div><h3>'+name+'</h3><strong>'+skill+'</strong><p>'+desc+'</p></div></article>'
     ).join('');
@@ -87,7 +88,8 @@
   }
   function openBook(){
     if(current&&mode==='play')pause();
-    showRoles(current?.id||(filter==='儿童'?'maze':filter==='上新'?'xiangqi':picks[slide][0]));
+    $('#jumpGame').hidden=!!current;
+    showRoles(current?.id||$('#cards .launch')?.dataset.id||picks[slide][0]);
     $('#bookPlay').hidden=!!current;
     $('#chapters').hidden=!!current;
     $('#book').showModal();
@@ -139,8 +141,13 @@
     ['meadow','躲开小怪，收集星星，坚持到最后！'],
     ['blend','碰一碰小水果，合成一颗大西瓜！']
   ];
-  const tab=new URLSearchParams(location.search).get('tab');
-  let slide=0,filter=tab==='kids'?'儿童':tab==='new'?'上新':'全部',startX=null;
+  const tabs={'全部':'','上新':'new','儿童':'kids','解谜':'mind','街机':'sports','谋略':'tactics','策略':'strategy','动作':'action','益智':'puzzle','休闲':'casual','已过关':'passed','收藏':'likes'};
+  const params=new URLSearchParams(location.search);
+  let slide=0,filter=Object.keys(tabs).find(k=>tabs[k]===params.get('tab'))||'全部',startX=null;
+  const query=$('#query'),format=$('#format');
+  query.value=(params.get('q')||'').slice(0,40);
+  format.value=params.get('mode')||'';
+  if(format.selectedIndex<0)format.selectedIndex=0;
   const phone=matchMedia('(max-width:620px)');
   function feature(n){
     slide=(n+picks.length)%picks.length;
@@ -154,13 +161,13 @@
   function updateClears(){
     const total=catalog.filter(g=>clears.has(g.id)).length;
     $('#clearProgress').textContent=total+'/'+catalog.length;
-    if(mode==='result'&&!$('#clearResult').hidden){
+    if(mode==='result'&&current&&!$('#clearResult').hidden){
       const count=clears.count(current.id);
       $('#clearResult').textContent=(duel?'已首胜 '+total+' 款':'本作已过 '+campaign.progress(current.id)+' / '+campaign.limit(current.id)+' 关')+(count>0?'　共 '+count.toLocaleString('zh-CN')+' 人过关':'');
     }
     if(current)return;
     const cards=document.querySelectorAll('#cards .launch');
-    if(filter==='已过关'&&cards.length!==total){renderList();return}
+    if(filter==='已过关'&&cards.length!==visibleGames().length){renderList();return}
     for(const card of cards){
       const id=card.dataset.id,cleared=clears.has(id),count=clears.count(id);
       const known=count!==null&&(!cleared||count>0);
@@ -175,23 +182,50 @@
       card.setAttribute('aria-label','玩'+byId.get(id).title+(badge.hidden?'':'，'+badge.lastChild.textContent)+(known?'，'+text:''));
     }
   }
+  // Keep all game titles available for browser Find, but only load art near the viewport.
+  const covers='IntersectionObserver' in window ? new IntersectionObserver(entries=>{
+    for(const {isIntersecting,target} of entries){
+      if(!isIntersecting||!target.isConnected)continue;
+      paintCover(target);
+      covers.unobserve(target);
+    }
+  },{rootMargin:'460px 0px'}):null;
+  function paintCover(card){
+    const game=byId.get(card.dataset.id);
+    card.querySelector('.cover').insertAdjacentHTML('afterbegin',freshGroups.includes(game.group)
+      ? '<img class="liveCover" src="art/covers/'+game.id+'.webp" alt="" decoding="async">'
+      : window.coverArt(game.id));
+  }
+  let ordered=[];
+  function visibleGames(){
+    const terms=query.value.trim().toLowerCase().split(/\s+/);
+    return ordered.filter(g=>{
+      if(filter==='上新'?!freshGroups.includes(g.group):filter==='已过关'?!clears.has(g.id):
+        filter==='收藏'?!likes.has(g.id):filter!=='全部'&&g.group!==filter)return false;
+      if(format.value&&format.value!==formatOf(g.id))return false;
+      return terms.every(word=>g.keywords.includes(word));
+    });
+  }
   function renderList(){
-    const list=catalog.filter(g=>filter==='全部'||g.group===filter||(filter==='收藏'&&likes.has(g.id))||(filter==='上新'&&recent.has(g.id))||(filter==='已过关'&&clears.has(g.id)));
-    // Bring the newest collection to the front without disturbing roster indexes.
-    const priority=g=>g.id==='xiangqi'?0:g.group==='儿童'?1:2;
-    list.sort((a,b)=>priority(a)-priority(b));
+    const list=visibleGames();
+    $('#amount').textContent=list.length+' 款';
+    $('#resetSearch').hidden=!!list.length;
+    covers?.disconnect();
     $('#cards').replaceChildren();
     for(const game of list){
       const {id,title,genre}=game;
       const card=document.createElement('article');
       card.className='card';
       card.innerHTML='<button class="launch" aria-label="玩'+title+'" data-id="'+id+'"><span aria-hidden="true" class="cover">'+
-        window.coverArt(id)+'<span class="cleared" hidden>'+icon('check')+'已过关</span></span><span class="label"><b>'+title+'</b><small>'+
+        '<span class="cleared" hidden>'+icon('check')+'已过关</span></span><span class="label"><b>'+title+'</b><small>'+
         (Object.hasOwn(best,id)?'最高 '+best[id]+' 分':genre)+'</small><small class="levelMeta">'+icon('players')+
-        (isBoard(id)?'对弈':campaign.speed(id)?'竞速':'比拼')+' · '+campaign.progress(id)+'/'+campaign.limit(id)+' 关</small>'+
+        formatOf(id)+' · '+campaign.progress(id)+'/'+campaign.limit(id)+' 关</small>'+
         '<small class="players">'+icon('players')+'<span></span></small><i>'+icon('play')+'</i></span></button>'+
         '<button class="like">'+icon('heart')+'</button>';
-      card.querySelector('.launch').onclick=()=>launch(id);
+      if(title.length>6)card.querySelector('.label b').classList.add('long');
+      const play=card.querySelector('.launch');
+      play.onclick=()=>launch(id);
+      if(covers)covers.observe(play);else paintCover(play);
       const heart=card.querySelector('.like');
       function updateLike(){
         heart.setAttribute('aria-pressed',likes.has(id));
@@ -206,7 +240,7 @@
       $('#cards').append(card);
     }
     if(!list.length)$('#cards').innerHTML='<div class="empty"><img alt="" src="art/love.webp">'+
-      (filter==='已过关'?'还没过关，点「随机玩」试试吧！':'点游戏封面上的爱心，就能收藏啦')+'</div>';
+      (query.value||format.value?'没找到匹配的游戏，换个关键词试试吧':filter==='已过关'?'还没过关，点「随机玩」试试吧！':'点游戏封面上的爱心，就能收藏啦')+'</div>';
     clears.watch(document.querySelectorAll('#cards .launch'));
     updateClears();
   }
@@ -340,7 +374,9 @@
         const won=match.result===match.color,drawn=match.result===3;
         const xiangqi=current.id==='xiangqi';
         const color=xiangqi?(match.result===1?'红方':'黑方'):(match.result===1?'黑棋':'白棋');
-        const detail=xiangqi?color+'获胜，双方共走了 '+match.moves.length+' 手。':
+        const detail=window.ParkTactics?.isBoard(current.id)?
+          (match.result===1?'先手一二':'后手布布')+'获胜，共 '+match.moves.length+' 手。':
+          xiangqi?color+'获胜，双方共走了 '+match.moves.length+' 手。':
           color+'连成五子，双方共下了 '+match.moves.length+' 手。';
         const first=settled!==match.round;
         settled=match.round;
@@ -371,7 +407,7 @@
     }
     const base=location.protocol==='file:'?'https://technology1521.github.io/yier-bubu-games/':location.origin+location.pathname;
     $('#inviteLink').value=base+path;
-    $('#copyNotice').textContent=chess?'首局你执'+(current.id==='xiangqi'?'红':'黑')+'先手，请保持房间打开':(challenge.speed?'同关竞速':'同关比分')+' · 请保持房间打开';
+    $('#copyNotice').textContent=window.ParkTactics?.isBoard(current.id)?'首局你是一二，先手。请保持房间打开':chess?'首局你执'+(current.id==='xiangqi'?'红':'黑')+'先手，请保持房间打开':(challenge.speed?'同关竞速':'同关比分')+' · 请保持房间打开';
     [...document.querySelectorAll('.seats img')].forEach((el,i)=>{el.src='art/roles/'+roles[current.id][i][0]+'.webp'});
     $('#shareInvite').hidden=!navigator.share;
     duelControls(true);
@@ -434,6 +470,8 @@
       duel.submit({clear:won===true,score,ms:Math.max(0,Math.round(performance.now()-raceStart)),giveUp:false});
       return;
     }
+    const old=campaign.personal(id,level);
+    const improved=won&&campaign.record(id,level,score);
     if(won)campaign.clear(id,level);
     nextLevel=won&&level<campaign.limit(id)?level+1:0;
     sound(won?'win':'bad');
@@ -442,7 +480,7 @@
       return;
     }
     overlay('result',won?(!nextLevel?'全部通关！':'第 '+level+' 关过关！'):'本局结束',msg,
-      nextLevel?'下一关 · 第 '+nextLevel+' 关':'再玩一次',won?'win':'loss','得分 '+score+'　'+(record?'新纪录！':'最高 '+best[id]));
+      nextLevel?'下一关 · 第 '+nextLevel+' 关':'再玩一次',won?'win':'loss','得分 '+score+'　'+(improved&&old!==null?'本关提高 '+(score-old)+' 分':old!==null?'本关最佳 '+Math.max(old,won?score:0):record?'新纪录！':'最高 '+best[id]));
     if(won){$('#clearResult').hidden=false;updateClears()}
   }
   function draw(){
@@ -472,7 +510,8 @@
     nextLevel=0;
     game=build(level);
     draw();
-    if(intro)overlay('intro',current.title+' · 第 '+level+' 关',current.help,'开始挑战','roles/'+roles[current.id][0][0],Object.hasOwn(best,current.id)?'最高 '+best[current.id]+' 分':'');
+    const personal=campaign.personal(current.id,level);
+    if(intro)overlay('intro',current.title+' · 第 '+level+' 关',current.help,'开始挑战','roles/'+roles[current.id][0][0],personal!==null?'本关最佳 '+personal+' 分':Object.hasOwn(best,current.id)?'全游戏最高 '+best[current.id]+' 分':'');
     else resume();
   }
   function pause(){
@@ -494,6 +533,7 @@
     cancelAnimationFrame(raf);
     game=null;
     if(!current)scroll=window.scrollY;
+    $('#topList').hidden=true;
     current=byId.get(id);
     setLevel(campaign.unlocked(id));
     $('#title').textContent=current.title;
@@ -520,6 +560,7 @@
     document.body.classList.remove('playing');
     $('#lobby').hidden=false;$('#room').hidden=true;
     renderList();window.scrollTo(0,scroll);
+    $('#topList').hidden=window.scrollY<innerHeight*1.2;
   }
   function leave(){
     if(history.state?.fromPark) history.back();
@@ -604,8 +645,31 @@
       const dx=e.changedTouches[0].clientX-startX;
       if(Math.abs(dx)>45)feature(slide-Math.sign(dx));
     };
-    for(const f of ['全部','上新','儿童','策略','动作','益智','休闲','已过关','收藏']){
+    const byGroup=freshGroups.map(name=>catalog.filter(g=>g.group===name));
+    const featured=['xiangqi','picnic','chess','maze','meadow','blend'].map(id=>byId.get(id));
+    // Mix the three new collections in the main shelf so the first screen has variety.
+    for(let i=0;i<Math.max(...byGroup.map(row=>row.length));i++){
+      for(const row of byGroup)if(row[i])ordered.push(row[i]);
+      if(featured[i])ordered.push(featured[i]);
+    }
+    ordered.push(...catalog.filter(g=>!ordered.includes(g)));
+    for(const game of catalog){
+      game.keywords=[game.id,game.title,game.genre,game.group,game.hint,formatOf(game.id)].join(' ').toLowerCase();
+      $('#jumpGame').add(new Option(game.title+' · '+game.genre,game.id));
+    }
+    $('#jumpGame').onchange=e=>showRoles(e.target.value);
+    function applySearch(){
+      const url=new URL(location.href);
+      for(const [key,v] of [['tab',tabs[filter]],['q',query.value.trim()],['mode',format.value]]){
+        if(v)url.searchParams.set(key,v);else url.searchParams.delete(key);
+      }
+      history.replaceState(history.state,'',url);
+      for(const el of $('#filters').children)el.setAttribute('aria-pressed',el.dataset.filter===filter);
+      renderList();
+    }
+    for(const f of Object.keys(tabs)){
       const btn=document.createElement('button');
+      btn.dataset.filter=f;
       btn.innerHTML=(f==='收藏'?icon('heart'):'')+f;
       if(f==='已过关')btn.innerHTML+='<span id="clearProgress"></span>';
       btn.setAttribute('aria-pressed',filter===f);
@@ -613,15 +677,17 @@
         filter=f;
         if(f==='儿童')feature(1);
         if(f==='策略'||f==='上新')feature(0);
-        const url=new URL(location.href);
-        if(f==='儿童'||f==='上新')url.searchParams.set('tab',f==='儿童'?'kids':'new');
-        else url.searchParams.delete('tab');
-        history.replaceState(history.state,'',url);
-        for(const el of $('#filters').children)el.setAttribute('aria-pressed',el===btn);
-        renderList();
+        applySearch();
       };
       $('#filters').append(btn);
     }
+    query.oninput=e=>{if(!e.isComposing)applySearch()};
+    query.oncompositionend=applySearch;
+    format.onchange=applySearch;
+    $('#resetSearch').onclick=()=>{filter='全部';query.value=format.value='';applySearch()};
+    const topList=$('#topList');
+    window.addEventListener('scroll',()=>{topList.hidden=!!current||window.scrollY<innerHeight*1.2},{passive:true});
+    topList.onclick=()=>$('.shelf').scrollIntoView({block:'start'});
     $('#random').onclick=()=>{
       const choices=[...document.querySelectorAll('.launch')];
       if(choices.length)launch(choices[Math.floor(Math.random()*choices.length)].dataset.id);

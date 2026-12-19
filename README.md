@@ -1,16 +1,26 @@
 # 一二布布游乐园
 
-**[打开游乐园，免费玩 45 款小游戏](https://technology1521.github.io/yier-bubu-games/)**
+**[打开游乐园，免费玩 150 款小游戏](https://technology1521.github.io/yier-bubu-games/)**
 
 和一二守住野餐篮，带布布穿过云层，或者用一颗小樱桃合出大西瓜。手机和电脑都能玩，无需注册或安装。喜欢这个小游乐园，欢迎点一下仓库右上角的 **Star** ⭐
 
 [![一二布布游乐园大厅](preview.jpg)](https://technology1521.github.io/yier-bubu-games/)
 
-## 45 款游戏，4,734 关
+## 150 款游戏，15,234 关
 
-[野餐保卫战](https://technology1521.github.io/yier-bubu-games/#picnic) 和 [果园守卫队](https://technology1521.github.io/yier-bubu-games/#orchard) 各有 12 章，每章 25 关。野餐路线、可建造位置、果道来敌顺序、波次和首领组合随关卡变化。金花位能加快伙伴攻击。中国象棋、儿童区等 40 款游戏各有 100 关，按游戏改变棋局、地图、目标、订单和操作节奏。[森林五子棋](https://technology1521.github.io/yier-bubu-games/#chess) 有 120 关，[弹弓大作战](https://technology1521.github.io/yier-bubu-games/#sling) 有 10 关，[布布闯情关](https://technology1521.github.io/yier-bubu-games/#love) 有 4 关。
+[上新 105 款](https://technology1521.github.io/yier-bubu-games/?tab=new) · [解谜](https://technology1521.github.io/yier-bubu-games/?tab=mind) · [街机](https://technology1521.github.io/yier-bubu-games/?tab=sports) · [谋略](https://technology1521.github.io/yier-bubu-games/?tab=tactics) · [逐款查看玩法与入口](COLLECTION.md)
+
+大厅可以按游戏名、玩法和好友模式组合筛选。点「角色图鉴」可以直接跳到指定游戏。单人通关后，选关页记录本关最佳分数。旧版保留原有成绩，从本次更新起逐关记录。
+
+- **解谜**包含 35 款。可以从[蜂巢数独](https://technology1521.github.io/yier-bubu-games/#misudoku)开始，试试[群岛架桥](https://technology1521.github.io/yier-bubu-games/#mibridge)中如何连通所有岛屿，或在[彩砂分装](https://technology1521.github.io/yier-bubu-games/#misort)里为下一步留出空瓶。
+- **街机**包含 35 款。试试[果岭小球手](https://technology1521.github.io/yier-bubu-games/#spgolf)的绕障推杆、[月面着陆](https://technology1521.github.io/yier-bubu-games/#spdock)的反推降落和[画线蹦床](https://technology1521.github.io/yier-bubu-games/#spshield)的弹跳路线。
+- **谋略**包含 15 款棋盘对弈和 20 款回合制策略游戏。在[重力四连](https://technology1521.github.io/yier-bubu-games/#tadrop)里给对手设陷阱，在[温泉小馆](https://technology1521.github.io/yier-bubu-games/#tahotel)里留房接客，或在[风雪营地](https://technology1521.github.io/yier-bubu-games/#tacamp)里分配口粮和柴火。
+
+[野餐保卫战](https://technology1521.github.io/yier-bubu-games/#picnic) 和 [果园守卫队](https://technology1521.github.io/yier-bubu-games/#orchard) 各有 12 章，每章 25 关。野餐路线、可建造位置、果道来敌顺序、波次和首领组合随关卡变化。金花位能加快伙伴攻击。中国象棋、儿童区等 145 款游戏各有 100 关，按游戏改变棋局、地图、目标、订单和操作节奏。[森林五子棋](https://technology1521.github.io/yier-bubu-games/#chess) 有 120 关，[弹弓大作战](https://technology1521.github.io/yier-bubu-games/#sling) 有 10 关，[布布闯情关](https://technology1521.github.io/yier-bubu-games/#love) 有 4 关。
 
 点「选关」可查看难度、进度和玩法提示，也能重玩已过的关卡。越往后，塔防的波次和敌人强度会提高，动作游戏会加入新障碍或缩小容错范围，益智游戏会增加解题步骤或减少提示。单人胜利解锁下一关，重新打开时会继续挑战最远已解锁的关卡。进度保存在当前浏览器。原有单人进度继续有效。
+
+新增的 15 款棋类会逐步增加棋盘变化、引入中盘局面并提高电脑的预判能力。同一关连续三局未赢后，下局落子前可以点「陪练」切换到标准棋盘和较弱的对手，也可以点「原难度」切回。默认保持原难度。陪练获胜可以过关，得分减半。好友局使用标准棋盘。
 
 ## [中国象棋](https://technology1521.github.io/yier-bubu-games/#xiangqi)
 
@@ -41,12 +51,13 @@
 
 ## 邀请好友
 
-每款游戏都能点「邀请好友」生成专属链接。除中国象棋和五子棋外，双方挑战同一关，各自操作自己的画面。双方点准备，倒计时 3 秒后开局，顶部可看对方进度。
+每款游戏都能点「邀请好友」生成专属链接。选「对弈」可以和好友轮流落子。选「竞速」或「比拼」时双方挑战同一关，各自操作自己的画面。双方点准备，倒计时 3 秒后开局，顶部可看对方进度。
 
-- **竞速**。点灯、拼图、推箱子和儿童区等 25 款游戏先过关的一方获胜，以房主收到的结果为准。双方都失败时比较分数。
-- **比拼**。塔防、篮球、射箭等 18 款游戏优先比较是否过关，再比较分数。都过关且同分时，用时更短的一方获胜。
+- **对弈**有 17 款，包括五子棋、中国象棋和 15 款新棋类。房主首局先手，再来一局时交换先后手。
+- **竞速**覆盖解谜、拼图、推箱子和儿童区等 60 款游戏，先过关的一方获胜，以房主收到的结果为准。双方都失败时比较分数。
+- **比拼**覆盖塔防、体育和经营等 73 款游戏，优先比较是否过关，再比较分数。都过关且同分时，用时更短的一方获胜。
 
-好友竞赛可体验房主选择的关卡。完成关卡计入「已过关」，个人选关进度由单人模式解锁。联机中断后重新连接，竞赛会重新准备，两款棋类游戏保留棋局。
+好友竞赛可体验房主选择的关卡。完成关卡计入「已过关」，个人选关进度由单人模式解锁。联机中断后重新连接，竞赛会重新准备，对弈保留棋局。
 
 ### 森林五子棋
 
@@ -58,7 +69,7 @@
 
 联机时按需加载 [PeerJS 1.5.5](https://github.com/peers/peerjs/tree/v1.5.5)，使用公共 PeerJS Cloud 帮助建立 WebRTC 连接。对局由房主浏览器维护。直连时双方可能互相看到网络 IP，请只向信任的好友分享房间链接。库文件及 MIT 许可随仓库放在 `vendor/`。
 
-## 92 套角色装扮
+## 302 套角色装扮
 
 点大厅里的「角色图鉴」可以翻看全部角色，查看招式和触发条件，也可以直接进入对应游戏。对局中点顶部的角色头像即可暂停查看本局技能。
 
@@ -118,7 +129,7 @@
 
 ## 已过关和过关人数
 
-封面会显示单人已过的关数，完成全部关卡显示「全通关」。只在好友对战中获胜或只有旧版胜绩时显示「已首胜」。点大厅的「已过关 X/45」可以只看已经赢过的游戏。失败、平局和只完成部分关卡都不计入。旧版只保存最高分，个人进度和共享人数从这次更新开始统计。
+封面会显示单人已过的关数，完成全部关卡显示「全通关」。只在好友对战中获胜或只有旧版胜绩时显示「已首胜」。点大厅的「已过关 X/150」可以只看已经赢过的游戏。失败、平局和只完成部分关卡都不计入。旧版只保存最高分，个人进度和共享人数从这次更新开始统计。
 
 正式站通过 [Abacus](https://abacus.jasoncameron.dev/) 读取每款游戏的共享计数。同一浏览器首次过关时加一，重复过关不累加。游戏仅发送计数器名称和游戏编号，成绩、收藏及个人进度留在本机。浏览器会直接连接计数服务，服务可见请求 IP。换设备、换浏览器、清除数据后重新过关都可能再次计入。公开计数器可能被手动加数或因长期无活动而过期，人数仅供参考。
 
@@ -135,7 +146,7 @@
 - `campaign.js` 负责关卡数量、难度展示、选关、进度和按关卡固定的随机序列。`games/gomoku.js` 管理五子棋开局、段位和电脑决策。各游戏使用 `api.level`、`api.random()` 和 `api.face()` 生成关卡并绘制角色头像。
 - `clears.js` 管理通关记录、跨标签页同步和过关人数。自建站启用共享统计时，请将 `published` 改为自己的域名和路径，同时设置独立的 `namespace`。
 - `roles.js` 列出首批游戏的角色、造型和技能说明。角色图存放在 `art/roles/`。
-- `games/defense.js`、`games/arcade.js`、`games/puzzle.js` 分别实现首批的策略、动作和益智玩法。第二批游戏和角色说明见 `games/motion.js`、`games/brain.js` 和 `games/field.js`，中国象棋和儿童游戏见 `games/xiangqi.js`、`games/kids-play.js`、`games/kids-learn.js`。弹弓与横版救援玩法见 `games/sling.js` 和 `games/love.js`。
+- `games/defense.js`、`games/arcade.js`、`games/puzzle.js` 分别实现首批的策略、动作和益智玩法。第二批游戏和角色说明见 `games/motion.js`、`games/brain.js` 和 `games/field.js`，中国象棋和儿童游戏见 `games/xiangqi.js`、`games/kids-play.js`、`games/kids-learn.js`。解谜、街机与谋略见 `games/mind.js`、`games/sports.js` 和 `games/tactics.js`。弹弓与横版救援玩法见 `games/sling.js` 和 `games/love.js`。
 - `covers.js` 和 `scenes.js` 绘制游戏封面和推荐场景。
 - 新增游戏时通过 `window.addParkGame` 注册游戏信息、造型和技能说明，通过 `window.register(id, factory)` 注册。画布使用 480 × 640 逻辑坐标，每帧调用 `update(dt)` 和 `draw(ctx)`，时间单位为秒。
 

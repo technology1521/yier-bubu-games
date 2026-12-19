@@ -43,8 +43,10 @@
   // receives a full, validated snapshot rather than retrying a stale move.
   function create(room, host, onChange, challenge=null, boardId='chess') {
     const xiangqi=!challenge && boardId==='xiangqi';
-    const outcome=xiangqi ? window.ParkXiangqi.outcome : gomokuOutcome;
-    const key = (xiangqi?'yibu.duel.xiangqi.':'yibu.duel.') + (host ? 'host.' : 'guest.') + room;
+    const tactics=!challenge && window.ParkTactics?.isBoard(boardId);
+    const outcome=tactics ? moves=>Array.isArray(moves)?window.ParkTactics.outcome(boardId,moves):-1 :
+      xiangqi ? window.ParkXiangqi.outcome : gomokuOutcome;
+    const key = 'yibu.duel.' + (xiangqi||tactics?boardId+'.':'') + (host ? 'host.' : 'guest.') + room;
     let saved;
     try { saved = JSON.parse(sessionStorage.getItem(key)); } catch {}
     const seat = validToken(saved?.seat) ? saved.seat : token();
@@ -135,7 +137,7 @@
     function play(pos) {
       if (challenge || !connected || result || pending || game.color !== moves.length % 2 + 1 ||
         !Number.isInteger(pos) || pos < 0) return;
-      if (xiangqi ? outcome([...moves,pos]) < 0 : pos >= 121 || moves.includes(pos)) return;
+      if (xiangqi||tactics ? outcome([...moves,pos]) < 0 : pos >= 121 || moves.includes(pos)) return;
       if (host) accept(pos, game.color);
       else pending = send({ kind:'move', pos, round, step:moves.length });
     }

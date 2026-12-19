@@ -70,6 +70,25 @@
       return ((t ^ t>>>14)>>>0)/4294967296;
     };
   }
+  // Scores are level-specific. A best score from an earlier release has no reliable level.
+  const attempts=new Map();
+  function personal(id,n){
+    const key='yibu.best.v1.'+id+'.'+n;
+    let best=attempts.get(key)??null;
+    try{
+      const raw=localStorage.getItem(key);
+      if(raw!==null&&Number.isSafeInteger(+raw)&&+raw>=0)best=Math.max(best||0,+raw);
+    }catch{}
+    return best;
+  }
+  function record(id,n,score){
+    const old=personal(id,n);
+    if(!Number.isSafeInteger(score)||score<0||n<1||n>limit(id)||old!==null&&score<=old)return false;
+    const key='yibu.best.v1.'+id+'.'+n;
+    attempts.set(key,score);
+    try{localStorage.setItem(key,String(score))}catch{}
+    return true;
+  }
   function select(game, current, enter) {
     const dialog=$('#levels'), grid=$('#levelGrid');
     const max=limit(game.id), done=progress(game.id), next=unlocked(game.id);
@@ -89,7 +108,7 @@
       $('#levelSection').textContent='第 '+start+' – '+end+' 关';
       const [name,tip]=brief(game.id,start,end);
       $('#levelBand').textContent=name;
-      $('#levelTip').textContent=tip;
+      $('#levelTip').textContent=tip||game.hint;
       $('#prevSection').disabled=page===0;
       $('#nextSection').disabled=start+19>=max;
       grid.replaceChildren();
@@ -102,6 +121,14 @@
         el.className=n<=done?'passed':n===next?'nextLevel':'';
         el.innerHTML='<b>'+n+'</b>'+(n<=done?'<small>✓</small>':n>next?'<svg><use href="#ico-lock"/></svg>':'');
         el.onclick=()=>choose(n);
+        const best=n<=done?personal(game.id,n):null;
+        if(best!==null){
+          const label=document.createElement('span');
+          label.className='stageBest';
+          label.textContent=best+' 分';
+          el.setAttribute('aria-label',el.getAttribute('aria-label')+'，本关最高 '+best+' 分');
+          el.classList.add('withBest');el.append(label);
+        }
         grid.append(el);
       }
     }
@@ -114,5 +141,5 @@
     paint();
     dialog.showModal();
   }
-  window.ParkCampaign={limit,band,progress,unlocked,clear,random,select,speed:id=>speed.has(id)};
+  window.ParkCampaign={limit,band,personal,record,progress,unlocked,clear,random,select,speed:id=>speed.has(id)||id.startsWith('mi')};
 })();

@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#fff9ef">
-  <meta name="description" content="和一二布布一起下象棋、走迷宫、涂色、守野餐！45 款免费小游戏，手机和电脑打开就能玩。">
-  <meta property="og:title" content="一二布布游乐园 · 45 款小游戏">
+  <meta name="description" content="和一二布布一起下象棋、走迷宫、涂色、守野餐！150 款免费小游戏，手机和电脑打开就能玩。">
+  <meta property="og:title" content="一二布布游乐园 · 150 款小游戏">
   <meta property="og:image" content="https://technology1521.github.io/yier-bubu-games/preview.jpg">
   <title>一二布布游乐园</title>
   <link rel="icon" href="art/yier-jump.webp">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -56,9 +56,18 @@
         <div class="shelf">
           <h2><svg><use href="#ico-pad"/></svg>游戏大厅</h2>
           <div id="filters" role="group" aria-label="游戏分类"></div>
+          <div id="discovery">
+            <label class="findGame"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" aria-label="搜索游戏名或玩法" placeholder="搜索游戏名或玩法" autocomplete="off" maxlength="40"></label>
+            <select id="format" aria-label="好友玩法">
+              <option value="">所有玩法</option><option>对弈</option><option>竞速</option><option>比拼</option>
+            </select>
+            <span id="amount" aria-live="polite"></span>
+          </div>
           <div class="choices"><button id="openBook"><img src="art/roles/carrot.webp" alt="">角色图鉴</button><button id="random"><svg><use href="#ico-shuffle"/></svg>随机玩</button></div>
         </div>
         <div id="cards"></div>
+        <button id="resetSearch" hidden>查看全部游戏</button>
+        <button id="topList" hidden aria-label="返回游戏分类"><svg><use href="#ico-arrow"/></svg></button>
       </section>
     </main>
     <footer>成绩、收藏和通关进度保存在本机<br>过关人数按浏览器统计，每款游戏只计一次</footer>
@@ -138,6 +147,7 @@
         <div><small>一二布布 · 角色图鉴</small><h2 id="bookTitle"></h2></div>
         <button id="closeBook" class="round" aria-label="关闭图鉴">×</button>
       </div>
+      <select id="jumpGame" aria-label="选择游戏查看角色"></select>
       <div id="roster"></div>
       <div id="chapters">
         <button id="backGame" class="round" aria-label="前一个游戏"><svg class="back"><use href="#ico-arrow"/></svg></button>
@@ -148,13 +158,13 @@
     </div>
   </dialog>
   <noscript>请开启 JavaScript 来玩游戏。</noscript>
-  <script src="covers.js?v=10"></script>
-  <script src="scenes.js?v=10"></script>
+  <script src="covers.js?v=11"></script>
+  <script src="scenes.js?v=11"></script>
   <script src="roles.js"></script>
   <script src="clears.js?v=1"></script>
-  <script src="duel.js?v=10"></script>
-  <script src="campaign.js?v=10"></script>
-  <script src="park.js?v=10"></script>
+  <script src="duel.js?v=11"></script>
+  <script src="campaign.js?v=11"></script>
+  <script src="park.js?v=11"></script>
   <script src="games/defense.js?v=9"></script>
   <script src="games/puzzle.js?v=9"></script>
   <script src="games/arcade.js?v=9"></script>
@@ -167,6 +177,9 @@
   <script src="games/xiangqi.js?v=1"></script>
   <script src="games/kids-play.js?v=1"></script>
   <script src="games/kids-learn.js?v=1"></script>
+  <script src="games/mind.js?v=1"></script>
+  <script src="games/sports.js?v=1"></script>
+  <script src="games/tactics.js?v=1"></script>
   <script>window.openPark()</script>
 </body>
 </html>
