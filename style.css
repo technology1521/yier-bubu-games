@@ -112,6 +112,10 @@ canvas{width:100%;aspect-ratio:3/4;display:block;touch-action:none;outline:none;
 #gameMenu,#raceBar{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:14px}
 #gameMenu button{height:34px}
 #chooseLevel{flex:1;background:#ffebcd;border:1px solid #f5d6ab;padding:0 14px;justify-content:space-between;border-radius:24px;color:#804722}
+#difficulty{margin-right:auto;color:#824317;border-radius:20px;padding:2px 8px;background:#fffc;white-space:nowrap}
+#chooseLevel{gap:8px;white-space:nowrap}
+#levelBrief{margin:0 0 15px;display:flex;align-items:center;gap:9px;font-size:13px;line-height:1.5;color:#795036}
+#levelBand{white-space:nowrap;border-radius:16px;padding:3px 9px;color:#8a491e;background:#ffe7c4}
 #chooseLevel span+span{font-weight:600;font-size:13px}
 #raceBar{color:#176247;background:#d6f4e4;border-radius:16px;padding:6px 12px;font-size:13px;font-weight:750}
 #rivalStatus{flex:1;text-align:center;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
@@ -149,9 +153,15 @@ canvas{width:100%;aspect-ratio:3/4;display:block;touch-action:none;outline:none;
 @media(max-width:420px),(max-height:665px){
  #inviteFriend{font-size:13px;padding:7px 9px}
  #inviteFriend svg{display:none}
+ #chooseLevel{padding-inline:9px;gap:5px}
+ #difficulty{padding:2px 6px}
+ #levelBrief{font-size:12px}
 }
 @media(max-width:350px),(max-height:600px){
  #levelGrid{gap:7px}
+ #chooseLevel,#chooseLevel span+span{font-size:12px}
+ #chooseLevel{gap:4px;padding-inline:7px}
+ #difficulty{padding-inline:4px}
  #levelGrid svg,#levelGrid small{width:10px;height:10px;bottom:2px;right:2px}
  #duelPanel .pop{padding:10px}
  .seats{display:none}

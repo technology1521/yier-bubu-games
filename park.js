@@ -152,7 +152,7 @@
     $('#clearProgress').textContent=total+'/'+catalog.length;
     if(mode==='result'&&!$('#clearResult').hidden){
       const count=clears.count(current.id);
-      $('#clearResult').textContent='已过关 '+total+'/'+catalog.length+(count>0?'　共 '+count.toLocaleString('zh-CN')+' 人过关':'');
+      $('#clearResult').textContent=(duel?'已首胜 '+total+' 款':'本作已过 '+campaign.progress(current.id)+' / '+campaign.limit(current.id)+' 关')+(count>0?'　共 '+count.toLocaleString('zh-CN')+' 人过关':'');
     }
     if(current)return;
     const cards=document.querySelectorAll('#cards .launch');
@@ -161,11 +161,14 @@
       const id=card.dataset.id,cleared=clears.has(id),count=clears.count(id);
       const known=count!==null&&(!cleared||count>0);
       const text=known?count.toLocaleString('zh-CN')+' 人过关':'过关人数 —';
-      card.querySelector('.cleared').hidden=!cleared;
+      const badge=card.querySelector('.cleared');
+      const done=campaign.progress(id),max=campaign.limit(id);
+      badge.hidden=!cleared&&!done;
+      badge.lastChild.textContent=done===max?'全通关':done?'已过 '+done+' 关':'已首胜';
       const players=card.querySelector('.players');
       players.title=known?'同一浏览器重复过关只计一次':'暂时无法获取过关人数';
       players.querySelector('span').textContent=text;
-      card.setAttribute('aria-label','玩'+byId.get(id).title+(cleared?'，已过关':'')+(known?'，'+text:''));
+      card.setAttribute('aria-label','玩'+byId.get(id).title+(badge.hidden?'':'，'+badge.lastChild.textContent)+(known?'，'+text:''));
     }
   }
   function renderList(){
@@ -207,9 +210,10 @@
   function setLevel(n){
     level=n;nextLevel=0;
     $('#levelLabel').textContent='第 '+n+' / '+campaign.limit(current.id)+' 关';
+    $('#difficulty').textContent=campaign.band(current.id,n);
   }
   function advance(){
-    if(mode!=='play')return;
+    if(mode!=='play'||duel||level>campaign.progress(current.id))return;
     setLevel(Math.min(level+1,campaign.limit(current.id)));
     fresh(false);
   }
@@ -414,7 +418,7 @@
     if(mode!=='play')return;
     const id=current.id,score=Math.max(0,Math.floor(n)),record=score>(best[id]||0);
     best[id]=Math.max(score,best[id]||0);save();
-    const first=won===true&&clears.win(id);
+    if(won===true)clears.win(id);
     if(duel?.challenge){
       mode='sending';keys.clear();pointer=null;lovePointers.clear();
       duel.submit({clear:won===true,score,ms:Math.max(0,Math.round(performance.now()-raceStart)),giveUp:false});
@@ -427,7 +431,7 @@
       $('#clearResult').hidden=true;updateClears();
       return;
     }
-    overlay('result',won?(!nextLevel?'全部通关！':first?'首次过关！':'第 '+level+' 关过关！'):'本局结束',msg,
+    overlay('result',won?(!nextLevel?'全部通关！':'第 '+level+' 关过关！'):'本局结束',msg,
       nextLevel?'下一关 · 第 '+nextLevel+' 关':'再玩一次',won?'win':'loss','得分 '+score+'　'+(record?'新纪录！':'最高 '+best[id]));
     if(won){$('#clearResult').hidden=false;updateClears()}
   }

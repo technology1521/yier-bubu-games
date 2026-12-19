@@ -13,7 +13,7 @@
   const LEVEL_DEFS = [
     {
       name: '第一关 · 山门试炼',
-      tip: '一二说：先过这几块砖，再谈下山。',
+      tip: '长按跳上问号砖，再从砖顶跳过山谷。',
       w: 1600, start: { x: 52, y: 240 },
       solids: [
         { x: 0, y: 288, w: 380, h: 32 },
@@ -23,29 +23,26 @@
         { x: 900, y: 224, w: 48, h: 64, kind: 'pipe' },
         { x: 1290, y: 288, w: 310, h: 32 },
         { x: 190, y: 206, w: 72, h: 16, kind: 'plat' },
-        { x: 600, y: 196, w: 96, h: 16, kind: 'plat' },
-        { x: 1000, y: 200, w: 88, h: 16, kind: 'plat' },
+        { x: 600, y: 206, w: 96, h: 16, kind: 'plat' },
+        { x: 1000, y: 206, w: 88, h: 16, kind: 'plat' },
         { x: 1330, y: 224, w: 72, h: 16, kind: 'plat' }
       ],
       blocks: [
         { x: 776, y: 264, type: 'drop' }, { x: 800, y: 264, type: 'drop' }, { x: 824, y: 264, type: 'drop' },
         { x: 1200, y: 288, w: 44, h: 32, type: 'vanish' },
         { x: 1270, y: 288, w: 20, h: 32, type: 'vanish' },
-        { x: 340, y: 196, type: 'qblock', reward: 'coin' },
-        { x: 364, y: 196, type: 'qblock', reward: 'enemy' },
-        { x: 1120, y: 110, type: 'spike' },
-        { x: 1440, y: 110, type: 'spike' }
+        { x: 340, y: 208, type: 'qblock', reward: 'coin' },
+        { x: 364, y: 208, type: 'qblock', reward: 'enemy' },
+        { x: 1120, y: 110, type: 'spike' }
       ],
       spikes: [
         { x: 540, y: 288, w: 22, h: 18, type: 'pop' },
-        { x: 700, y: 288, w: 22, h: 18, type: 'pop' },
-        { x: 1050, y: 288, w: 22, h: 18, type: 'pop' },
         { x: 1400, y: 288, w: 22, h: 16 },
         { x: 1422, y: 288, w: 22, h: 16 }
       ],
       enemies: [
-        { x: 300, y: 270, type: 'walker', vx: -44 },
-        { x: 990, y: 270, type: 'walker', vx: 42 }
+        { x: 300, y: 270, type: 'walker', vx: -34 },
+        { x: 990, y: 270, type: 'walker', vx: 34 }
       ],
       coins: [
         { x: 196, y: 182 }, { x: 236, y: 182, trap: true },
@@ -140,7 +137,7 @@
         { x: 180, y: 270, type: 'walker', vx: -40 },
         { x: 980, y: 270, type: 'walker', vx: 40 },
         { x: 1450, y: 170, type: 'flyer', x0: 1450, y0: 170, range: 55 },
-        { x: 1520, y: 270, type: 'walker', vx: -44 }
+        { x: 1580, y: 270, type: 'walker', vx: -48 }
       ],
       coins: [
         { x: 300, y: 212 }, { x: 440, y: 212 },
@@ -154,19 +151,22 @@
     },
     {
       name: '第四关 · 龅牙关',
-      tip: '最后一关：砖会塌、地会跑、刺会掉、方向会反。',
+      tip: '踩着浮台渡过深谷，落地后小心紫雾反向。',
       w: 1860, start: { x: 40, y: 240 },
       solids: [
         { x: 0, y: 288, w: 200, h: 32 },
         { x: 360, y: 288, w: 200, h: 32 },
         { x: 640, y: 288, w: 120, h: 32 },
         { x: 822, y: 288, w: 36, h: 32 },
-        { x: 900, y: 288, w: 200, h: 32 },
-        { x: 1240, y: 288, w: 160, h: 32 },
+        { x: 900, y: 288, w: 180, h: 32 },
+        { x: 1260, y: 288, w: 140, h: 32 },
         { x: 1480, y: 288, w: 380, h: 32 },
         { x: 420, y: 200, w: 72, h: 16, kind: 'plat' },
         { x: 980, y: 200, w: 80, h: 16, kind: 'plat' },
         { x: 1300, y: 196, w: 72, h: 16, kind: 'plat' }
+      ],
+      movers: [
+        { x: 1090, y: 236, w: 58, h: 12, x0: 1090, x1: 1190, vx: 76 }
       ],
       blocks: [
         { x: 206, y: 264, type: 'drop' }, { x: 230, y: 264, type: 'drop' },
@@ -175,9 +175,6 @@
         { x: 350, y: 264, type: 'drop' },
         { x: 766, y: 288, w: 56, h: 32, type: 'vanish' },
         { x: 858, y: 288, w: 42, h: 32, type: 'vanish' },
-        { x: 1106, y: 264, type: 'drop' }, { x: 1130, y: 264, type: 'drop' },
-        { x: 1154, y: 264, type: 'drop' }, { x: 1178, y: 264, type: 'drop' },
-        { x: 1202, y: 264, type: 'drop' }, { x: 1226, y: 264, type: 'drop' },
         { x: 940, y: 150, type: 'ceil' }, { x: 984, y: 150, type: 'ceil' },
         { x: 580, y: 110, type: 'spike' }, { x: 1350, y: 110, type: 'spike' },
         { x: 1640, y: 110, type: 'spike' },
@@ -185,7 +182,7 @@
       ],
       zones: [{ x: 1480, y: 170, w: 200, h: 118 }],
       spikes: [
-        { x: 1060, y: 288, w: 22, h: 18, type: 'pop' },
+        { x: 1040, y: 288, w: 22, h: 18, type: 'pop' },
         { x: 1700, y: 288, w: 22, h: 18, type: 'pop' }
       ],
       enemies: [
@@ -252,7 +249,9 @@
   );
 
   window.register('love', api => {
-    const def = LEVEL_DEFS[clamp((api.level || 1) - 1, 0, LEVEL_DEFS.length - 1)];
+    const stage = clamp((api.level || 1) - 1, 0, LEVEL_DEFS.length - 1);
+    const def = LEVEL_DEFS[stage];
+    const warning = .45 - stage * .06;
     const worldWidth = def.w + 240;
     const walls = [
       { x: -30, y: -400, w: 30, h: 1100, kind: 'wall' },
@@ -408,7 +407,7 @@
         if (b.type === 'drop') {
           if (b.state === 'idle' && b.stood) {
             b.state = 'warning';
-            b.timer = .3;
+            b.timer = warning;
           }
           if (b.state === 'warning') {
             b.timer -= dt;
@@ -426,7 +425,7 @@
         } else if (b.type === 'vanish') {
           if (b.state === 'idle' && b.stood) {
             b.state = 'warning';
-            b.timer = .3;
+            b.timer = warning;
           }
           if (b.state === 'warning') {
             b.timer -= dt;
@@ -446,7 +445,7 @@
           const isSpike = b.type === 'spike';
           if (b.state === 'idle' && belowBlock(b, isSpike ? 28 : 3)) {
             b.state = 'warning';
-            b.timer = isSpike ? .3 : .36;
+            b.timer = isSpike ? warning : warning + .06;
           }
           if (b.state === 'warning') {
             b.timer -= dt;
@@ -585,7 +584,7 @@
       for (const e of enemies) {
         if (!e.alive) continue;
         if (e.type === 'flyer') {
-          e.t += dt;
+          e.t += dt * (1 + .12 * stage);
           e.x = e.x0 + sin(e.t * 1.2) * e.range;
           e.y = e.y0 + sin(e.t * 2.4) * 9;
         } else {
@@ -764,7 +763,7 @@
 
     function drawBlock(c, b) {
       if (b.state === 'gone') return;
-      const shake = b.state === 'warning' && (b.type === 'ceil' || b.type === 'spike') ? sin(t * 70 + b.id) * 1.6 : 0;
+      const shake = b.state === 'warning' ? sin(t * 70 + b.id) * 1.6 : 0;
       const bump = b.bump > 0 ? sin((.2 - b.bump) / .2 * PI) * 5 : 0;
       c.save();
       c.translate(shake, -bump);

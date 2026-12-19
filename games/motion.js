@@ -113,7 +113,7 @@
         finished=true;api.end(max(0,round(pts)),won,line);
       };
       const level=limit(api.level||1,1,100);
-      const g=play(api,fx,hud,finish,level,floor((level-1)/10));
+      const g=play(api,fx,hud,finish,level,(level-1)/99);
       const result={};
       for(const name of ['down','up','move','key','update'])if(g[name])result[name]=(...args)=>{
         if(finished)return;
@@ -155,23 +155,24 @@
     '击碎这一关的全部蜂蜜砖。挡板边缘能改变弹球方向，漏接三球就会结束。',
     '轻点发球，左右拖动挡板接球',false,
     [['蜂巢一二','蜂蜜连爆','每击中 4 次，额外炸掉最近的砖'],['熊爪布布','熊爪救球','第一次漏接时自动把球拍回去']],
-    (api,fx,hud,end,level,tier)=>{
+    (api,fx,hud,end,level,rank)=>{
+      const total=21+round(14*rank),halfPad=62-22*rank,shape=(level-1)%5;
+      // Vary the silhouette without letting gaps reduce the number of bricks.
       const bricks=[];
-      const rows=3+Number(level>1)+Number(tier>=4),shape=(level-1)%5;
-      for(let j=0;j<rows;j++)for(let i=0;i<7;i++){
-        const d=abs(i-3),gap=[false,d>j+1,d<2&&j>0&&j<rows-1,(i+j)%3===0,d>rows-j][shape];
-        if(gap||level>1&&api.random()<.08)continue;
-        bricks.push({x:51+63*i,y:113+44*j,row:(j+tier)%3,side:(i+j+level)%2});
+      for(let j=0;j<5;j++)for(let i=0;i<7;i++){
+        const d=abs(i-3),gap=[false,d>j+1,d<2&&j>0&&j<4,(i+j)%3===0,d>5-j][shape];
+        bricks.push({x:51+63*i,y:113+44*j,row:(j+level-1)%3,side:(i+j+level)%2,
+          order:j+(gap?5:0)+api.random()});
       }
-      const total=bricks.length;
+      bricks.sort((a,b)=>a.order-b.order).length=total;
       let t=0,lives=3,save=true,hits=0,rally=0,pad=240,target=240,held=true,claw=0;
       let x=240,y=510,u=0,v=0;
       function status(){hud('余球 '+lives,'已破 '+(total-bricks.length)+'/'+total,'连击 '+rally);}
       function serve(){
         if(!held)return;
-        x=pad;u=(pad>240?-1:1)*(121+level%11);v=-305-tier*6;held=false;api.sound('tap');
+        x=pad;u=(pad>240?-1:1)*(121+54*rank);v=-305-112*rank;held=false;api.sound('tap');
       }
-      function shift(a){target=limit(a,66,414);}
+      function shift(a){target=limit(a,halfPad+4,476-halfPad);}
       function smash(b){
         bricks.splice(bricks.indexOf(b),1);rally++;
         fx.burst(b.x,b.y,['#ff927a',gold,'#ffb238'][b.row],10);
@@ -197,8 +198,8 @@
           }
           break;
         }
-        if(v>0&&prev<=516&&y>=516&&abs(x-pad)<=72){
-          const angle=limit((x-pad)*.016,-1.03,1.03),speed=min(490,342+tier*6+hits*4);
+        if(v>0&&prev<=516&&y>=516&&abs(x-pad)<=halfPad+10){
+          const angle=limit((x-pad)/halfPad,-1.03,1.03),speed=342+120*rank+min(78,hits*4);
           u=speed*sin(angle);v=-speed*cos(angle);
           if(abs(u)<48)u=x>240?-48:48;
           y=516;api.sound('tap');fx.burst(x,y,paper,4);
@@ -237,9 +238,9 @@
             api.face(c,b.side,a,bY,29);
           }
           if(held)tag(c,'轻点发球，拖动蜂蜜棒接球',240,349,270);
-          rect(c,pad-62,526,124,21,'#c57842',11,'#8b4d24',3);
-          rect(c,pad-61,525,122,10,'#ffdd71',6);
-          for(let i=-2;i<=2;i++)rect(c,pad+i*19,533,7,12,'#ea9e4f',4);
+          rect(c,pad-halfPad,526,halfPad*2,21,'#c57842',11,'#8b4d24',3);
+          rect(c,pad-halfPad+1,525,halfPad*2-2,10,'#ffdd71',6);
+          for(let i=-2;i<=2;i++)rect(c,pad+i*halfPad*.31-3,533,7,12,'#ea9e4f',4);
           dot(c,x,y,11,'#fff8db','#b96541',2);dot(c,x-3,y-4,4,'#fff');
           if(save||claw>0)rect(c,14,563,452,4,claw>0?'#e47e7b':'#ffffffa6',2);
           api.pet(c,'peach',73,599,70,hits&&hits%4===0?'happy':'idle',t);
@@ -254,12 +255,12 @@
     '瞄准点左右移动，进入绿色区时出手。达到命中目标即可获胜，留意后续关卡的移动篮筐。',
     '等圆点进入绿区，轻点投篮',true,
     [['球员一二','精准手感','每第 3 球扩大命中区'],['教练布布','战术暂停','投丢后下一球瞄准速度减半']],
-    (api,fx,hud,end,level,tier)=>{
-      const balls=10+floor(tier/3),goal=6+floor(tier/2);
+    (api,fx,hud,end,level,rank)=>{
+      const goal=6+round(5*rank),balls=goal+4-round(3*rank);
       const baskets=Array.from({length:balls},()=>161+api.random()*158);
-      const drift=tier<2?0:11+2*tier;
-      let t=0,n=0,scored=0,aim=82,dir=1,rim=283,ready=true,slow=false,elapsed=0,landing=0,hit=false;
-      const range=()=>n%3===2?64:43-tier;
+      const drift=max(0,rank-.18)*46;
+      let t=0,n=0,scored=0,aim=82,dir=1,rim=baskets[0],ready=true,slow=false,elapsed=0,landing=0,hit=false;
+      const range=()=>n%3===2?64-25*rank:43-19*rank;
       function status(){hud('命中 '+scored+'/'+goal,'剩余 '+(balls-n)+' 球','得分 '+scored*20);}
       function launch(){
         if(!ready)return;
@@ -278,8 +279,8 @@
         update(dt){
           t+=dt;
           if(ready){
-            rim=baskets[n]+drift*sin(t*1.5+level);
-            aim+=dir*(217+n*11+tier*8)*(slow ? .5 : 1)*dt;
+            rim=baskets[n]+drift*sin(t*(1.5+.6*rank)+level);
+            aim+=dir*(217+n*9+106*rank)*(slow ? .5 : 1)*dt;
             if(aim>422||aim<58){aim=limit(aim,58,422);dir*=-1;}
           }else{
             const last=elapsed;elapsed+=dt;
@@ -338,21 +339,24 @@
     '从风车之间穿过，完成整条航线。碰到障碍或地面会掉体力，靠近顶部会自动回落。',
     '连续轻点上升，松开让风筝下降',true,
     [['风筝一二','乘风滑行','下降时限制最大速度'],['风车布布','顺风护盾','免受一次伤害，每过 4 道风车恢复']],
-    (api,fx,hud,end,level,tier)=>{
-      const px=115,goal=10+tier+level%3,spacing=294-tier*4;
+    (api,fx,hud,end,level,rank)=>{
+      const px=115,goal=10+round(10*rank),spacing=294-50*rank;
+      const sway=max(0,rank-.3)*21;
       let t=0,y=302,v=0,hp=3,shield=true,passed=0,immune=0,flap=0,last=302;
       const gates=[];
       function add(x){
-        const n=gates.length+passed,arc=sin(n*.94+level)*93;
-        last=limit(level%2?last+(api.random()*2-1)*113:304+arc+api.random()*26,186,409);
-        gates.push({x,mid:last,base:last,gap:119-min(20,passed*2)-tier,paid:false});
+        // Reflect turns near the edges to avoid long flat stretches or blind drops.
+        const step=35+48*rank+api.random()*28;
+        const up=last+step>416||last-step>=184&&api.random()<.5;
+        last+=up?-step:step;
+        gates.push({x,mid:last,base:last,gap:119-33*rank-min(12,passed*1.5),paid:false});
       }
       add(415);add(415+spacing);
       function status(){hud('体力 '+hp+'/3','风车 '+passed+'/'+goal,'得分 '+passed*15);}
       function jump(){v=-247;flap=.25;api.sound('tap');}
       function crash(){
         if(immune>0)return;
-        immune=1.55;
+        immune=1.55-.6*rank;
         if(shield){shield=false;fx.say('顺风护盾',px,y-25);api.sound('good');}
         else{hp--;fx.say('−1',px,y-25,coral);api.sound('bad');}
         fx.burst(px,y,paper);status();
@@ -379,8 +383,8 @@
           if(y<61){y=61;v=36;}
           if(y>557){y=557;v=-255;crash();if(!hp)return;}
           for(const a of gates){
-            a.x-=dt*(137+passed*3+tier*3);
-            if(tier>=4)a.mid=a.base+sin(t*1.6+a.base)*(tier+4);
+            a.x-=dt*(137+passed*2+43*rank);
+            a.mid=a.base+sin(t*1.6+a.base)*sway;
             if(abs(a.x-px)<45&&abs(y-a.mid)>a.gap-17){crash();if(!hp)return;}
             if(a.x<px-45&&!a.paid){
               a.paid=true;passed++;status();fx.burst(px,y,gold,5);api.sound('good');
@@ -412,14 +416,22 @@
     '乘矿车穿过全程，避开岩石并完成钻石目标。撞石三次就会翻车。',
     '点击目标轨道或左右滑动变道',true,
     [['矿工一二','矿镐开路','每收集 4 颗钻石获得一次碎石保护'],['钻石布布','宝石磁力','每第 3 排自动吸取相邻轨道的钻石']],
-    (api,fx,hud,end,level,tier)=>{
-      const length=18+tier+level%4,goal=ceil(length*(.47+tier*.023));
+    (api,fx,hud,end,level,rank)=>{
+      const length=18+round(12*rank),goal=ceil(length*(.47+.39*rank));
       let t=0,chosen=1,x=240,life=3,diamonds=0,dist=0,passed=0,pick=false,glow=0,anchor=0;
       const lane=i=>98+142*i;
+      // Distribute a fixed quota of turns and narrow passages along this route.
+      const turns=round((length-1)*(.48+.49*rank)),narrow=round(length*(.16+.68*rank));
+      const offset=api.random();
+      let best=0;
       const rows=Array.from({length},(_,i)=>{
-        const best=i===0?0:level%3===0&&i%4!==3?[0,1,2,1][i%4]:floor(api.random()*3);
+        if(i&&floor(i*turns/(length-1)+offset)>floor((i-1)*turns/(length-1)+offset)){
+          if(best===1)best=api.random()<.5?0:2;
+          else best=api.random()<rank*.6?2-best:1;
+        }
         const other=(best+1+(i%2))%3;
-        return {best,blocked:i>=max(2,6-tier)&&i%3!==0?[other,3-other-best]:[other],pos:100-(244-3*tier)*i,magnet:i%3===2};
+        const tight=floor((i+1)*narrow/length)>floor(i*narrow/length);
+        return {best,blocked:tight?[other,3-other-best]:[other],pos:100-(244-52*rank)*i,magnet:i%3===2};
       });
       function status(){hud('耐久 '+life+'/3','钻石 '+diamonds+'/'+goal,'路程 '+passed+'/'+length);}
       function steer(n){
@@ -432,7 +444,7 @@
         key(k){if(k==='ArrowLeft'||k==='ArrowRight')steer(chosen+(k==='ArrowLeft'?-1:1));},
         update(dt){
           t+=dt;glow-=dt;
-          dist+=min(338,183+4*passed+tier*6)*dt;
+          dist+=(183+3*passed+87*rank)*dt;
           x+=limit(lane(chosen)-x,-1040*dt,1040*dt);
           const row=rows[passed];
           if(dist+row.pos<490)return;
@@ -503,12 +515,12 @@
     '沿着虚线跳向带光环的星球，抵达最后一站。失足三次会结束旅程。',
     '等虚线末端对准星球，点击起跳',true,
     [['火箭一二','推进修正','每第 3 跳将允许误差扩大到 65 像素'],['行星布布','引力回收','第一次失足时回收火箭，不扣体力']],
-    (api,fx,hud,end,level,tier)=>{
-      const goal=8+floor(tier*.8)+level%3;
+    (api,fx,hud,end,level,rank)=>{
+      const goal=8+round(9*rank),drift=max(0,rank-.2)*46;
       const route=Array.from({length:goal+1},(_,i)=>level%2?127+api.random()*226:240+sin(i*2+level)*113);
       let t=0,life=3,guard=true,stage=0,attempts=0,dir=1,aim=78,x=240,target=route[0];
       let fly=0,travel=0,good=false,land=0;
-      const fix=()=>attempts%3===2,range=()=>fix()?65:47-tier;
+      const fix=()=>attempts%3===2,range=()=>fix()?65:47-22*rank;
       function status(){hud('体力 '+life+'/3','抵达 '+stage+'/'+goal,'得分 '+stage*25);}
       function jump(){
         if(fly||travel)return;
@@ -552,8 +564,8 @@
               if(!life||stage===goal)end(stage*25+life*10,stage===goal,stage===goal?'成功抵达第 '+goal+' 颗星球！':'旅行了 '+stage+' 站。');
             }
           }else{
-            if(tier>=3)target=route[stage]+sin(t*1.5+stage)*(8+tier*2);
-            aim+=dt*dir*min(398,189+stage*13+tier*7);
+            target=route[stage]+sin(t*(1.5+.55*rank)+stage)*drift;
+            aim+=dt*dir*(189+stage*8+112*rank);
             if(aim<50||aim>430){aim=limit(aim,50,430);dir*=-1;}
           }
         },
@@ -588,12 +600,13 @@
     '在倒计时内钓够目标数量。选好位置放钩，钩到鱼后连续点击或按住收线，错过鱼可提前收回。',
     '点水面下钩，鱼上钩后按住收线',true,
     [['渔夫一二','快收线','连续钓到 2 条后，下一次收线提速一半'],['金鱼布布','鱼群呼唤','每 8 秒扩大鱼钩吸引范围 3 秒']],
-    (api,fx,hud,end,level,tier)=>{
-      const goal=6+floor(tier/2)+(level%5===0?1:0),seconds=45+tier;
+    (api,fx,hud,end,level,rank)=>{
+      const goal=6+round(6*rank),seconds=45-round(8*rank);
       let t=0,n=0,score=0,gx=239,gy=180,mode='ready',caught=null,pulling=false,chain=0,fast=false,rest=0;
       const school=Array.from({length:8},(_,i)=>({x:44+api.random()*390,y:287+i*38,
-        v:((i+level)%2?-1:1)*(46+i*6+tier*3+api.random()*17),gold:(i+level)%3===2}));
+        v:((i+level)%2?-1:1)*(46+i*6+46*rank+api.random()*17),gold:(i+level)%3===2}));
       const magnet=()=>t%8<3;
+      const hook=()=>magnet()?57-17*rank:31-12*rank;
       function status(){hud('收获 '+n+'/'+goal,'时间 '+ceil(max(0,seconds-t))+' 秒','得分 '+score);}
       function cast(a){
         if(mode==='ready'){
@@ -618,7 +631,7 @@
           t+=dt;
           for(const b of school){
             if(b===caught)continue;
-            b.x+=b.v*dt*(level%3===0?1+.26*sin(t*2+b.y):1);
+            b.x+=b.v*dt*(1+.28*rank*sin(t*2+b.y));
             if(b.x<27||b.x>453){b.v*=-1;b.x=limit(b.x,27,453);}
           }
           if(mode==='landed'){
@@ -627,7 +640,7 @@
           }else if(mode==='cast'){
             gy+=dt*197;
             for(const b of school){
-              if(hypot(gx-b.x,gy-b.y)<(magnet()?57:31)){
+              if(hypot(gx-b.x,gy-b.y)<hook()){
                 caught=b;mode='pull';fast=chain>=2;api.sound('hit');
                 fx.say('上钩！',gx,gy-21,'#25648a');break;
               }
@@ -671,7 +684,7 @@
           for(const b of school)if(b!==caught)fish(c,b,b.x,b.y);
           path(c,[[195,130+by],[gx,91]],null,'#75422d',5);
           path(c,[[gx,91],[gx,gy]],null,'#fff9',2);
-          if(mode==='cast'&&magnet())dot(c,gx,gy,55,'#f9fbff15','#fff9',2);
+          if(mode==='cast'&&magnet())dot(c,gx,gy,hook(),'#f9fbff15','#fff9',2);
           if(caught)fish(c,caught,gx,gy);
           else{c.beginPath();c.arc(gx-8,gy,8,0,PI);paint(c,null,'#fff',3);dot(c,gx,gy-4,6,coral,'#fff',2);}
           skills(c,22,fast?'快收线':chain===2?'加速就绪':'快收线 '+chain+'/2',magnet()?'鱼群呼唤':'呼唤 '+ceil(8-t%8)+' 秒',fast||chain===2,magnet());
@@ -684,8 +697,8 @@
     '在倒计时内敲够目标数量的好蘑菇。敲到紫色刺菇会扣掉 2 秒，金蘑菇算两朵。',
     '点击红蘑菇和金蘑菇，避开紫色刺菇',true,
     [['蘑菇一二','金菇培育','每第 5 朵好蘑菇变成双倍金菇'],['木槌布布','双重敲击','每连中 4 次，多敲一朵或奖励 1 朵']],
-    (api,fx,hud,end,level,tier)=>{
-      const goal=21+2*tier+level%4,seconds=30+floor(tier/2);
+    (api,fx,hud,end,level,rank)=>{
+      const goal=21+round(40*rank),seconds=30;
       const holes=Array.from({length:9},(_,i)=>({x:93+147*(i%3),y:240+132*floor(i/3),ttl:0}));
       let t=0,left=seconds,seq=0,score=0,combo=0,next=.44,swing=0,last=null;
       function status(){hud('采集 '+score+'/'+goal,'剩余 '+ceil(max(0,left))+' 秒','连中 '+combo);}
@@ -712,7 +725,7 @@
         if(left<=0||score>=goal)end(score*10+max(0,left)*2,score>=goal,score>=goal?'蘑菇装满小篮子啦！':'收集到 '+score+' 朵蘑菇。');
       }
       function spawn(h,bad){
-        h.ttl=bad?1.1:max(.79,1.5-t*.016-tier*.026);h.max=h.ttl;
+        h.ttl=bad?1.1:1.5-.52*rank-t*.011;h.max=h.ttl;
         h.kind=bad?'bad':++seq%5===0?'gold':'red';
       }
       spawn(holes[4],false);status();
@@ -726,11 +739,11 @@
             if(h.ttl<=0&&h.kind!=='bad')combo=0;
           }
           if(next<=0){
-            next+=max(.39,.74-t*.009-tier*.014);
+            next+=.74-.17*rank-t*.006;
             const start=floor(api.random()*9);
             const empty=holes.slice(start).concat(holes.slice(0,start)).filter(h=>h.ttl<=0);
             if(empty.length)spawn(empty[0],false);
-            if(empty.length>1&&api.random()<.33+tier*.035)spawn(empty.at(-1),true);
+            if(empty.length>1&&api.random()<.27+.53*rank)spawn(empty.at(-1),true);
           }
           status();check();
         },

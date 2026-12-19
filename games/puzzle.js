@@ -183,7 +183,7 @@
   window.register('blend',api=>{
     const pick=n=>Math.floor(api.random()*n), chapter=Math.floor((api.level-1)/10);
     const goal=[4,5,5,6,6,6,7,7,7,8][chapter];
-    const inset=[0,8,16,24,32][(api.level-1)%5];
+    const inset=32*(api.level-1)/99;
     const left=24+inset,right=456-inset,floor=551,line=153,startY=101;
     const fx=burstPool(), balls=[];
     let time=0,score=0,aim=240,current=0,next=1,delay=0,held=false,combo=0;
@@ -195,9 +195,9 @@
       balls.push(b);
       return b;
     }
-    const initial=shuffle([0,1,2,pick(3),pick(3)],pick);
+    const initial=shuffle([0,1,2,1,0],pick);
     initial.forEach((k,i)=>add(k,left+(i+.5)*(right-left)/5,floor-radii[k],2));
-    if(chapter>=2){current=pick(4);next=pick(4);}
+    if(chapter>=2){[current,next]=shuffle([0,1],pick);}
     hud();
     const aimAt=x=>aim=clamp(x,left+radii[current],right-radii[current]);
     function drop(x) {
@@ -400,13 +400,14 @@
 
   window.register('candy',api=>{
     const pick=n=>Math.floor(api.random()*n),chapter=Math.floor((api.level-1)/10);
-    const n=7,total=n*n,goal=540+chapter*85+((api.level-1)%5)*35,fx=burstPool();
+    const n=7,total=n*n,goal=540+(api.level-1)*10,fx=burstPool();
     const kinds=chapter<2?4:chapter<6?5:6;
-    const lucky=api.level%3===0?pick(kinds):-1;
+    const lucky=api.level<=30?pick(kinds):-1;
+    const hintDelay=4+chapter, hintTurns=6-Math.floor(chapter/2);
     const names=['爱心','薄荷','星星','紫方糖','钻石','橙子'];
     const pool=Array.from({length:kinds},(_,i)=>i);
     const X=i=>60+i%n*60,Y=i=>136+Math.floor(i/n)*60;
-    let cells=[],time=0,idle=0,score=0,moves=18+chapter,chain=0,selected=-1,start=null;
+    let cells=[],time=0,idle=0,score=0,moves=22-Math.floor(chapter/3),chain=0,selected=-1,start=null;
     let mode='ready',phase=0,duration=0,tween=[],popping=new Set(),hint,notice='',until=0;
     let turns=0,sugarUntil=0,cocoaUntil=0;
     function hud() { api.hud('得分 '+score,'剩余 '+moves+' 步','目标 '+goal); }
@@ -577,8 +578,9 @@
       top(c,api,time,score+' / '+goal+' 分',score/goal,'#fa7890',mode==='pop'?'happy':'idle');
       box(c,18,98,444,444,26,'#d39183');
       box(c,18,94,444,444,26,'#eca997','#fff9ed',5);
+      const suggest=turns<hintTurns&&idle>=hintDelay&&hint;
       for(let i=0;i<total;i++) {
-        const showHint=idle>=4&&hint&&hint.includes(i);
+        const showHint=suggest&&hint.includes(i);
         const active=i===selected;
         box(c,X(i)-29,Y(i)-29,58,58,12,active?'#ffeb93':showHint?'#f6ffce':i%2?'#fff7eb':'#fff0e3',
           active?'#ce733d':showHint?'#82b35b':null,3);
@@ -593,13 +595,13 @@
           else {x+=(X(from)-x)*q; y+=(Y(from)-y)*q;}
         }
         if(mode==='pop'&&popping.has(i))s*=Math.min(1.2,phase/duration*1.75);
-        if(i===selected||(idle>=4&&hint&&hint.includes(i)))s+=4*Math.sin(time*8);
+        if(i===selected||(suggest&&hint.includes(i)))s+=4*Math.sin(time*8);
         candy(c,cells[i],x,y,s);
         if(s>2)api.face(c,cells[i]%2,x,y,s*.49);
       }
       c.restore();
       box(c,25,547,430,54,22,'#fffaf0d9');
-      label(c,time<until?notice:idle>=4?'试着交换亮起的两颗糖':'滑动或点选相邻的糖果',240,563,20);
+      label(c,time<until?notice:suggest?'试着交换亮起的两颗糖':'滑动或点选相邻的糖果',240,563,20);
       label(c,lucky<0?'四连清整行或整列，五连清同色':'本关幸运糖 · '+names[lucky]+'得分翻倍',240,586,16,'#9b634e');
       fx.draw(c);
       skillStrip(c,605,time,
@@ -692,10 +694,10 @@
   }
 
   window.register('pair',api=>{
-    const pick=n=>Math.floor(api.random()*n),chapter=Math.floor((api.level-1)/10);
-    const pairs=[4,4,6,6,6,8,8,8,10,10][chapter];
-    const limit=20+pairs*3-Math.floor(chapter*.75)-(api.level-1)%5;
-    const previewTime=2+pairs*.23-((api.level-1)%4)*.16;
+    const pick=n=>Math.floor(api.random()*n),progress=(api.level-1)/99;
+    const pairs=4+2*Math.floor((api.level-1)/25);
+    const limit=32-Math.floor(14*progress);
+    const previewTime=3.5-1.85*progress;
     const fx=burstPool();
     let score=0,seconds=0,time=0,matched=0,streak=0,deck=[],first=-1,second=-1;
     let phase='',remaining=0,step=0,yStart=0,stamp='';

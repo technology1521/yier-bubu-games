@@ -67,7 +67,7 @@
 
   window.addParkGame(
     'sling','弹弓大作战','动作','物理弹射',
-    '拖拽弹弓发射主角，撞碎八种材料搭建的建筑，撞飞全部对手。每只主角飞行中都能疾风冲刺一次；金色机关可引发全场连锁。',
+    '拖拽弹弓发射主角，撞碎八种材料搭建的建筑，撞飞全部对手。每只主角飞行中都能疾风冲刺一次；金色机关可引爆连线上的建筑。',
     '按住主角向左下拖拽，松开发射；飞行中点击或按空格冲刺',true,
     [['弹弓一二','疾风冲刺','每只主角一次，飞行中点击或按空格提速，撞击伤害提升至 1.8 倍。'],
      ['工匠布布','震荡连锁','撞飞对手会震伤附近建筑并推开其它对手；金色机关按顺序爆破接力点。']]
@@ -77,7 +77,8 @@
     const level = clamp(api.level||1,1,10), tier = floor((level-1)/3);
     const levelName = LEVEL_NAMES[level-1];
     let blocks=[], foes=[], particles=[], labels=[], trails=[], chainEvents=[];
-    let blockId=0, foeId=0, t=0, score=0, shotsLeft=level+3;
+    const ammo=4+tier;
+    let blockId=0, foeId=0, t=0, score=0, shotsLeft=ammo;
     let phase='ready', hero=null, dragging=false, keyboardAim=false, reload=0;
     let pull={x:ANCHOR.x,y:ANCHOR.y}, notice='', noticeTime=0, shake=0, flash=0;
     let chainUsed=false, chainOrigin={x:0,y:0}, finished=false, hudPrevious='';
@@ -145,7 +146,7 @@
         tower(420,1,{width:76,height:70,posts:['wood'],platforms:['cake']});
         bridge(275,420,GROUND-70);
       }else if(level===4){
-        [205,285,365,445].forEach((x,i)=>tower(x,1,{width:56,height:58,posts:['wood'],platforms:[['cookie','cake','toy','strawberry'][i]],relay:true}));
+        [205,285,365,445].forEach((x,i)=>tower(x,1,{width:56,height:58,posts:['wood'],platforms:[['cookie','cake','toy','strawberry'][i]],relay:i<2}));
         goldPillar(150);
       }else if(level===5){
         tower(210,2,{width:68,height:70,posts:['wood','stone'],platforms:['wood','cake']});
@@ -165,18 +166,18 @@
       }else if(level===8){
         tower(210,3,{width:76,height:70,posts:['wood','stone'],platforms:['glass','cake','toy'],relay:'first'});
         tower(335,3,{width:76,height:70,posts:['stone','wood'],platforms:['strawberry','cookie','glass'],relay:'first'});
-        tower(440,2,{width:76,height:70,posts:['wood','stone'],platforms:['cake','toy'],relay:'first'});
+        tower(440,2,{width:76,height:70,posts:['stone','wood'],platforms:['stone','toy']});
         bridge(210,335,GROUND-70);bridge(335,440,GROUND-70);
         goldPillar(150);
       }else if(level===9){
-        const opts={width:76,heights:[70,42,70],posts:['stone','wood'],platforms:['cookie','cake','glass'],relay:'first'};
-        tower(210,3,opts);tower(335,3,{...opts,platforms:['toy','strawberry','cake']});tower(440,3,{...opts,platforms:['glass','cookie','toy']});
-        bridge(210,335,GROUND-112);bridge(335,440,GROUND-112);
+        const opts={width:76,heights:[70,66,70],posts:['stone','wood'],platforms:['stone','cake','glass']};
+        tower(210,3,opts);tower(335,3,{...opts,platforms:['toy','strawberry','cake'],relay:'first'});tower(440,3,{...opts,platforms:['stone','cookie','toy']});
+        bridge(210,335,GROUND-136);bridge(335,440,GROUND-136);
         goldPillar(150);
       }else{
-        tower(210,4,{width:72,height:68,posts:['wood','stone'],platforms:['wood','cake','glass','strawberry'],relay:'first'});
+        tower(210,4,{width:72,height:68,posts:['wood','stone'],platforms:['stone','cake','glass','strawberry']});
         tower(335,3,{width:72,height:70,posts:['stone','wood'],platforms:['toy','cookie','cake'],relay:'first'});
-        tower(440,3,{width:72,height:70,posts:['wood','stone'],platforms:['glass','strawberry','toy'],relay:'first'});
+        tower(440,3,{width:72,height:70,posts:['wood','stone'],platforms:['stone','strawberry','toy']});
         bridge(210,335,GROUND-68);bridge(335,440,GROUND-140);
         groundBox(120,'stone',true,30,34);groundBox(274,'toy',true,32,32);groundBox(395,'cookie',false,32,30);
         goldPillar(150);
@@ -235,7 +236,11 @@
       shake=9;flash=.32;burst(b.x,b.y,GOLD,28,1.45);say('金色连锁！',b.x,b.y-84,'#a96820',25);api.sound('good');
       const relays=blocks.filter(a=>!a.dead&&a.relay).sort((a,c)=>a.x-c.x||a.id-c.id);
       relays.forEach((a,i)=>chainEvents.push({time:t+.08+i*.07,kind:'block',target:a}));
-      const targets=foes.filter(f=>!f.dead).sort((a,c)=>hypot(a.x-b.x,a.y-b.y)-hypot(c.x-b.x,c.y-b.y)||a.id-c.id);
+      // The suspension bridge carries the shock through both full towers.
+      // Elsewhere the marked platforms launch their riders, leaving other towers to aim at.
+      const targets=foes.filter(f=>!f.dead&&(level===6||relays.some(a=>
+        abs(f.x-a.x)<=a.w/2 && abs(f.y+f.r-(a.y-a.h/2))<8
+      ))).sort((a,c)=>hypot(a.x-b.x,a.y-b.y)-hypot(c.x-b.x,c.y-b.y)||a.id-c.id);
       targets.forEach((f,i)=>chainEvents.push({time:t+.22+i*.11,kind:'foe',target:f}));
     }
     function damageBlock(b,amount,award=true){
@@ -400,8 +405,8 @@
         const hit=circleRect(h,b,h.r);if(!hit)continue;
         const rvx=h.vx-b.vx,rvy=h.vy-b.vy,relative=hypot(rvx,rvy);
         let broken=false;
-        if(h.age-b.lastHeroHit>.085){
-          b.lastHeroHit=h.age;
+        if(t-b.lastHeroHit>.085){
+          b.lastHeroHit=t;
           const damage=max(3,(relative-26)*.34)*(h.dashing?1.8:1);
           broken=damageBlock(b,damage);
           if(!broken){setDynamic(b,h.vx*.11,h.vy*.065);b.av+=h.vx*.0009;}
@@ -638,8 +643,7 @@
         text(c,m.name,x+4,593,10,'#5f493f');
       });
       text(c,'弹丸',24,622,12,'#fff9e9','left');
-      const total=level+3,gap=min(22,326/max(1,total-1));
-      for(let i=0;i<total;i++)dot(c,76+i*gap,622,6,i<shotsLeft?'#fff0a5':'#527f5744',i<shotsLeft?'#85583b':'#d4e4b3',1.4);
+      for(let i=0;i<ammo;i++)dot(c,76+i*22,622,6,i<shotsLeft?'#fff0a5':'#527f5744',i<shotsLeft?'#85583b':'#d4e4b3',1.4);
       text(c,String(shotsLeft),459,622,13,'#fff9e9','right');
     }
     function draw(c){
@@ -653,7 +657,7 @@
       if(phase==='ready')drawPlayer(c,pull.x,pull.y);
       if(hero)drawPlayer(c,hero.x,hero.y,true);
       drawSling(c,true);drawEffects(c);c.restore();
-      if(phase==='ready'&&!dragging&&!keyboardAim&&hypot(pull.x-ANCHOR.x,pull.y-ANCHOR.y)<1)tag(c,'按住主角 · 向左下拖拽',240,101,264);
+      if(phase==='ready'&&!dragging&&!keyboardAim&&hypot(pull.x-ANCHOR.x,pull.y-ANCHOR.y)<1)tag(c,level>=8&&!chainUsed?'金柱引爆连线处 · 冲刺破石墙':'按住主角 · 向左下拖拽',240,101,264);
       else if(phase==='flight'&&hero&&!hero.dashed)tag(c,'点击画面 / 空格 · 疾风冲刺',274,101,254,'#fff0ba');
       else if(phase==='reload')tag(c,'装填中…',240,101,118);
       else if(phase==='empty')tag(c,'等待建筑静止…',240,101,172);

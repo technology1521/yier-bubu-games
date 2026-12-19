@@ -210,9 +210,9 @@
   ];
   function campaign(api,orchard){
     const stage=api.level, chapter=Math.floor((stage-1)/25), local=(stage-1)%25;
-    const rank=chapter/11, hard=local%5===4, finale=local===24;
+    const rank=(stage-1)/299, hard=local%5===4, finale=local===24;
     const formation=local%5;
-    const total=stage===1?5:Math.min(8,4+Math.floor(chapter/4)+(hard?1:0)+(finale?1:0));
+    const total=4+Math.floor(chapter/3)+(chapter===11?1:0);
     const fronts=[0,1,2,3];
     for(let k=3;k>0;k--){
       const i=Math.floor(api.random()*(k+1));
@@ -220,7 +220,7 @@
     }
     const waves=Array.from({length:total},(_,wave)=>{
       const depth=wave/(total-1), boss=wave===total-1;
-      const size=(orchard?7:6)+Math.round(depth*8+rank*3)+(hard?1:0);
+      const size=(orchard?7:6)+Math.round(depth*8+rank*4);
       const army=Array.from({length:size},(_,j)=>{
         // Fronts shift between waves. A regular opening gives time to cover four lanes.
         const group=Math.floor(j/4),packed=formation===2&&wave>0;
@@ -228,19 +228,31 @@
         const roll=api.random();
         let form=0;
         if (wave>0 || (chapter>=2&&j>3)) {
-          const armor=(formation===3?.34:.12)+depth*.1;
-          const sprint=formation===1?.53:.25;
+          const armor=(formation===3?.30:.09)+depth*.08+rank*.10;
+          const sprint=formation===1?.46:.18+rank*.10;
           form=roll<armor?2:roll<armor+sprint?1:0;
         }
         if (boss && (j===Math.floor(size/2)||(finale&&j===size-3)))form=3;
         else if (hard && wave===total-2 && j===4)form=3;
-        return {form,lane};
+        return {form,lane,weight:[1,.77,1.7,4.1][form]};
       });
+      // Keep the wave budget independent of the random mix. Bosses concentrate
+      // it on fewer targets, while fast formations distribute it across lanes.
+      // Each extra wave also funds upgrades, so its later waves need a matching lift.
+      const base=orchard ? 30+77*depth+rank*(80+470*depth) : 32+105*depth+rank*(65+300*depth);
+      const budget=Math.round(base*(1+.04*(total-4)*depth)*(size*(1+.14*depth)+(boss?3:0)));
+      const weight=army.reduce((sum,e)=>sum+e.weight,0);
+      let assigned=0, cumulative=0;
+      for(const e of army){
+        cumulative+=e.weight;
+        e.hp=Math.round(budget*cumulative/weight)-assigned;
+        assigned+=e.hp;
+      }
       return army;
     });
     const titles=['巡游','疾飞','集群','重甲','首领'];
     const theme=regions[(chapter+(orchard?1:0))%regions.length];
-    return {waves,theme,title:theme[0]+' · '+(finale?'双首领':titles[formation]),rank,hard,formation,chapter};
+    return {waves,theme,title:theme[0]+' · '+(finale?'双首领':titles[formation]),rank,formation,chapter};
   }
 
   function terrain(c, orchard, map, theme) {
@@ -335,7 +347,7 @@
         ? {name:'蜜蜂布布',skill:'产蜜治疗',tip:'产蜜并治疗伙伴',cost:40,delay:6,bg:'#fff0b7',edge:'#bb843c'}
         : {name:'辣椒一二',skill:'爆破灼烧',tip:'范围爆破并灼烧',cost:60,range:133,delay:1.33,damage:25,bg:'#ffdece',edge:'#bd5244'}
     ];
-    const {waves,theme,title,rank,hard,formation,chapter}=campaign(api,orchard);
+    const {waves,theme,title,rank,formation,chapter}=campaign(api,orchard);
     const map=orchard?{}:layout(api.level,api.random);
     const {roadAt,roadEnd}=map;
     const pads=orchard?rows.flatMap(y=>lanes.map((x,lane)=>({x,y,lane}))):map.paths.map(point);
@@ -344,12 +356,15 @@
     if(api.level>1){
       const sites=pads.filter((p,i)=>i!==initial&&(!orchard||p.y!==462));
       for(let i=0;i<2;i++)sites.splice(Math.floor(api.random()*sites.length),1)[0].bloom=true;
-      const rocks=(chapter>=4?1:0)+(hard||formation===2?1:0);
-      for(let i=0;i<rocks;i++)sites.splice(Math.floor(api.random()*sites.length),1)[0].rock=true;
+      const rocks=(chapter>=3?1:0)+(chapter>=8?1:0);
+      for(let i=0;i<rocks;i++){
+        const choices=sites.filter(p=>!p.rock && (!orchard||!sites.some(q=>q.rock&&q.lane===p.lane)));
+        choices[Math.floor(api.random()*choices.length)].rock=true;
+      }
     }
     const enemies=[], shots=[], effects=[];
-    let cash=(orchard?110:90)+(hard?20:0), hearts=5, points=0, wave=0, next=0, countdown=0;
-    let speed=1, playing=false, finished=false, rest=0, t=0, charge=0, income=0;
+    let cash=orchard?110:90, hearts=5, points=0, wave=0, next=0, countdown=0;
+    let speed=1, ticks=0, playing=false, finished=false, rest=0, t=0, charge=0, income=0;
     let card=0, selected=null, dragging=null, hint='', hintTime=0, lastHUD='', backdrop=null;
     let soundAfter=0, storm=0;
     function place(pad,kind) {
@@ -393,11 +408,9 @@
         ? orchard ? '一二和布布守住了果园，一起摘橘子吧！' : '野餐篮守住啦，和一二布布一起开饭吧！'
         : '守到了第 '+(wave+1)+' 波，下次试试搭配减速。');
     }
-    function spawn({form,lane}) {
+    function spawn({form,lane,hp}) {
       const depth=wave/(waves.length-1);
-      const base=(orchard?30+77*depth:32+105*depth)*(1+rank*.34+(hard?.08:0));
-      const hp=Math.round(base*[1,.77,1.7,4.1][form]);
-      const velocity=(orchard?29+depth*9:73+depth*20)*(1+rank*.12)*[1,1.45,.8,.72][form];
+      const velocity=(orchard?29+depth*9:73+depth*20)*(1+rank*.18)*[1,1.45,.8,.72][form];
       const pos = orchard ? {x:lanes[lane],y:74} : roadAt(0);
       enemies.push({...pos,lane,form,hp,max:hp,velocity,d:0,flash:0,slow:0,stun:0,burn:0,phase:next*8,bite:.3});
     }
@@ -573,7 +586,8 @@
       countdown-=dt;
       if (next<waves[wave].length && countdown<=0) {
         spawn(waves[wave][next++]);
-        countdown=((orchard?1.47:1.19)-wave/(waves.length-1)*.43)*(formation===2&&next%2?.6:1)*(1-rank*.08);
+        const interval=(orchard?1.47:1.19)-wave/(waves.length-1)*.43;
+        countdown+=interval*(formation===2&&wave>0?(next%2?.55:1.45):1)*(1-rank*.13);
       }
       for (const e of enemies) walk(e,dt);
       if (hearts===0) return finish(false);
@@ -597,8 +611,12 @@
       }
     }
     function update(dt) {
-      const n=speed;
-      for (let i=0; i<n && !finished; i++) step(dt);
+      // Use the same attack and spawn timing across different display rates.
+      ticks+=dt*speed*60;
+      while (ticks>=1 && !finished) {
+        step(1/60);
+        ticks--;
+      }
       hud();
     }
     function upgradeCost(u) {
@@ -848,6 +866,14 @@
         const x=lanes[waves[wave][next].lane], y=77+Math.sin(t*5)*3;
         disk(c,x,y,16,'#ff966c',ink,2);
         line(c,[[x-7,y-2],[x,y+5],[x+7,y-2]],paper,4);
+        if (!playing) {
+          for (const [lane,cx] of lanes.entries()) {
+            const bosses=waves[wave].filter(e=>e.form===3 && e.lane===lane).length;
+            if (!bosses) continue;
+            box(c,cx-36,102,72,26,12,'#ffdd81',ink,2);
+            label(c,bosses===2?'双首领':'首领',cx,115,15);
+          }
+        }
       } else if (!orchard) {
         c.save();
         api.pet(c,'mint',...map.guard,46,rest>0?'happy':'idle',t);

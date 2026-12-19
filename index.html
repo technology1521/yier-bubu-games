@@ -9,7 +9,7 @@
   <meta property="og:image" content="https://technology1521.github.io/yier-bubu-games/preview.jpg">
   <title>一二布布游乐园</title>
   <link rel="icon" href="art/yier-jump.webp">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -74,7 +74,7 @@
         <button class="round" id="pause" aria-label="暂停游戏"><svg><use href="#ico-pause"/></svg></button>
       </div>
       <div id="gameMenu">
-        <button id="chooseLevel"><span id="levelLabel"></span><span>选关 ›</span></button>
+        <button id="chooseLevel"><span id="levelLabel"></span><span id="difficulty"></span><span>选关 ›</span></button>
         <button id="inviteFriend"><svg><use href="#ico-players"/></svg>邀请好友</button>
       </div>
       <div id="raceBar" hidden><span id="raceLabel"></span><span id="rivalStatus"></span><button id="forfeit">认输</button></div>
@@ -125,6 +125,9 @@
         <strong id="levelSection" aria-live="polite"></strong>
         <button id="nextSection" class="round" aria-label="后 20 关"><svg><use href="#ico-arrow"/></svg></button>
       </div>
+      <div id="levelBrief" aria-live="polite">
+        <b id="levelBand"></b><span id="levelTip"></span>
+      </div>
       <div id="levelGrid"></div>
       <button class="primary" id="jumpNext"></button>
     </div>
@@ -150,16 +153,17 @@
   <script src="roles.js"></script>
   <script src="clears.js?v=1"></script>
   <script src="duel.js?v=6"></script>
-  <script src="campaign.js?v=7"></script>
-  <script src="park.js?v=8"></script>
-  <script src="games/defense.js?v=6"></script>
-  <script src="games/puzzle.js?v=6"></script>
-  <script src="games/arcade.js?v=6"></script>
-  <script src="games/motion.js?v=6"></script>
-  <script src="games/brain.js?v=6"></script>
-  <script src="games/field.js?v=6"></script>
-  <script src="games/sling.js?v=1"></script>
-  <script src="games/love.js?v=5"></script>
+  <script src="campaign.js?v=9"></script>
+  <script src="park.js?v=9"></script>
+  <script src="games/defense.js?v=9"></script>
+  <script src="games/puzzle.js?v=9"></script>
+  <script src="games/arcade.js?v=9"></script>
+  <script src="games/motion.js?v=9"></script>
+  <script src="games/brain.js?v=9"></script>
+  <script src="games/gomoku.js?v=1"></script>
+  <script src="games/field.js?v=7"></script>
+  <script src="games/sling.js?v=9"></script>
+  <script src="games/love.js?v=9"></script>
   <script>window.openPark()</script>
 </body>
 </html>

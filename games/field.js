@@ -68,7 +68,7 @@
     window.register(id,api=>{
       let last='',done=false;
       const pops=[];
-      const level=clamp(api.level||1,1,100);
+      const level=clamp(api.level||1,1,id==='chess'?120:100);
       const s={api,t:0,mood:[0,0],level,tier:Math.floor((level-1)/10),
         shuffle:list=>shuffle(list,api.random),
         hud(a,b,d){
@@ -115,15 +115,15 @@
   }
 
   register('chess','森林五子棋','策略','连珠对弈',
-    '一二执黑，布布执白。接续棋局，横、竖或斜线连成五子就赢了。每局可看三次提示，悔棋两次。',
+    '一二执黑，布布执白。接续棋局，横、竖或斜线连成五子就赢了。越往后布布想得越深，提示和悔棋逐步减少。大师赛全靠自己。',
     '点交叉点落子，先连成五子获胜。',false,
     [['黑棋一二','观棋','点提示，标出一个攻守兼顾的落点。'],['白棋布布','时光倒流','点悔棋，撤销最近一轮黑白棋。']],s=>{
     const n=11, board=Array(n*n).fill(0), history=[], dirs=[[1,0],[0,1],[1,1],[-1,1]];
     const cx=i=>40+40*(i%n),cy=i=>111+40*Math.floor(i/n);
     const duel=s.api.duel,turn=()=>1+history.length%2;
-    const strength=Math.floor((s.level-1)/20);
-    const style=['初学','防守','进攻','攻守兼备','高手'][strength];
-    let hints=3,undos=2,suggest=-1,wait=0,win=0,ray=null;
+    const engine=window.ParkGomoku;
+    const {title:style,hints:canHint,undos:canUndo}=engine.settings(s.level);
+    let hints=canHint,undos=canUndo,suggest=-1,wait=0,win=0,ray=null;
     function scan(i,color,dx,dy) {
       let length=1,open=0;const ends=[];
       for(const sign of [-1,1]){
@@ -139,26 +139,8 @@
       }
       return {length,open,ends};
     }
-    function potential(i,k) {
-      let value=0;
-      for(const [dx,dy] of dirs) {
-        const {length:l,open:o}=scan(i,k,dx,dy);
-        value+=l>=5?100000:o===2?[0,2,30,420,6500][l]:o?[0,1,6,48,590][l]:0;
-      }
-      return value;
-    }
     function best(k){
-      let high=-1,pick=-1;
-      for(let i=0;i<board.length;i++)if(!board[i]){
-        const d=Math.hypot(i%n-5,Math.floor(i/n)-5);
-        const attack=potential(i,k),defend=potential(i,3-k);
-        const focus=k===1 ? .95 : [.36,.93,.62,.87,.96][strength];
-        // Beginners occasionally miss a block, but never ignore their own win.
-        const miss=k===2&&strength<2&&history.length%(strength?10:6)===1;
-        const score=attack+(miss?0:defend*focus)+(8-d)*.5;
-        if(score>high){high=score;pick=i;}
-      }
-      return pick;
+      return engine.choose(board,k,k===1?61:s.level);
     }
     function put(i,color,silent=false) {
       board[i]=color;history.push(i);suggest=-1;
@@ -180,25 +162,7 @@
       const silent=reset||moves.length!==history.length+1;
       for(let i=history.length;i<moves.length;i++)put(moves[i],turn(),silent);
     }
-    // Ten tactical shapes, shifted around the board and played in color pairs.
-    // A restored duel always starts with the network snapshot, never a preset.
-    if(!duel&&s.level>1){
-      const shapes=[
-        [0,11], [0,12,1,11], [0,-11,12,2], [0,1,11,-1,-11,2],
-        [0,12,1,-10,22,11], [0,11,12,-13,2,10,-10,25],
-        [0,-10,-12,1,12,2,-2,-11], [0,10,-1,11,12,-11,22,2],
-        [0,11,1,-10,-12,12,20,13,-2,23], [0,12,11,1,-1,-10,22,10,-12,21]
-      ];
-      const offset=[0,-11,1,11,-1,12,-12,10,-10,2][(s.level-1)%10];
-      const shape=shapes[s.tier];
-      const fringe=[-32,35,-21,-13,31,19,24,-30,14,36];
-      if(s.level%3)shape[shape.length-1]=fringe[(s.level+s.tier)%10];
-      for(const d of shape){
-        const y=Math.round(d/n),x=d-y*n;
-        const pattern=[d,x*n-y,-d,y-x*n,y*n-x,x*n+y,x-y*n,-x*n-y];
-        put(60+offset+pattern[s.level%8],turn(),true);
-      }
-    }
+    if(!duel)for(const i of engine.opening(s.level))put(i,turn(),true);
     const opening=history.length;
     return {
       stats(){
@@ -210,7 +174,7 @@
       update(dt){
         if(duel)return;
         if(wait>0&&(wait-=dt)<=0){
-          if(win)s.end(win===1?max(300,1500-history.length*8+hints*30+undos*50):win===3?300:history.length*3,
+          if(win)s.end(win===1?max(300,1500-history.length*8+hints*30+undos*50):win===3?300:(history.length-opening)*3,
             win===1,win===1?'黑棋五子连珠，一二赢了！':win===2?'布布先连成了五子，下次记得封住两头。':'平局！棋盘已经下满。');
           else put(best(2),2);
         }
@@ -275,8 +239,14 @@
           }
           return;
         }
+        if(!canHint){
+          plate(c,26,551,428,61,'#ffedc7',20);
+          star(c,65,581,16,gold);
+          text(c,'大师赛 · 独立对弈，无提示和悔棋',253,581,18);
+          return;
+        }
         button(c,122,581,211,61,hints?gold:cream,'一二提示 × '+hints);
-        button(c,358,581,211,61,undos?mint:cream,'布布悔棋 × '+undos);
+        button(c,358,581,211,61,undos?mint:cream,canUndo?'布布悔棋 × '+undos:'本段位不可悔棋');
       }
     };
   });
@@ -284,10 +254,10 @@
   register('mine','海滩寻贝壳','益智','海滩扫雷',
     '翻开所有安全沙地，避开螃蟹。数字代表周围八格的螃蟹数。第一次挖掘一定安全。标足旗后点数字可展开周围。',
     '先点沙地，切换插旗标记可疑格。',false,
-    [['贝壳一二','听海','点听海，自动挖出一处安全格，限两次。'],['螃蟹布布','护钳','第一次挖到螃蟹时自动挡下并插旗。']],s=>{
+    [['贝壳一二','听海','点听海，自动挖出一处安全格，前 60 关可用两次，之后一次。'],['螃蟹布布','护钳','第一次挖到螃蟹时自动挡下并插旗。']],s=>{
     const cells=seq(64,i=>({i,open:false,flag:false,mine:false,n:0}));
-    const count=7+Math.floor(s.tier*.7)+(s.level%5===0?1:0),goal=64-count;
-    let ready=false,flags=false,left=goal,shield=1,sonar=2,ending=0,won=false,elapsed=0;
+    const count=7+Math.floor((s.level-1)*8/99),goal=64-count;
+    let ready=false,flags=false,left=goal,shield=1,sonar=s.level>60?1:2,ending=0,won=false,elapsed=0;
     const cx=i=>51+54*(i%8),cy=i=>130+54*Math.floor(i/8);
     function around(i) {
       return cells.filter(q=>q.i!==i&&Math.abs(q.i%8-i%8)<=1&&Math.abs(Math.floor(q.i/8)-Math.floor(i/8))<=1);
@@ -310,11 +280,21 @@
     function seed(i) {
       const safe=new Set([...neighbors[i],cells[i]]);
       const possible=cells.filter(p=>!safe.has(p));
-      for(let tries=0;tries<64;tries++){
+      let best=null,bestSize=-1;
+      for(let tries=0;tries<96;tries++){
         for(const q of cells)q.mine=false;
         for(const q of s.shuffle(possible).slice(0,count))q.mine=true;
         for(const q of cells)q.n=neighbors[q.i].filter(v=>v.mine).length;
-        if(deductions(cells[i])===goal)break;
+        const size=deductions(cells[i]);
+        if(size>bestSize){
+          bestSize=size;
+          best=cells.map(q=>q.mine);
+        }
+        if(size===goal)break;
+      }
+      if(bestSize<goal){
+        for(const q of cells)q.mine=best[q.i];
+        for(const q of cells)q.n=neighbors[q.i].filter(v=>v.mine).length;
       }
       ready=true;
     }
@@ -441,20 +421,25 @@
     [['草帽一二','春雨','点浇水，全田生长加快 3 秒，每 8 秒可用。'],['南瓜布布','大丰收','每收获第 4 株，额外获得 1 份同种作物。']],s=>{
     const crops=['胡萝卜','南瓜','番茄'],duration=[4,8,6],prices=[1,3,2];
     const orders=[[2,0,0],[1,1,1],[0,2,2],[3,0,2],[2,3,1],[3,2,3]];
-    const season=(s.level-1)%4;
-    const fields=s.shuffle(seq(9)),rich=fields.slice(0,2),rocks=fields.slice(2,2+Math.floor(s.tier/3));
+    const season=(s.level-1)%4, progress=(s.level-1)/99;
+    const fields=s.shuffle(seq(9)),rich=fields.slice(0,2),rocks=fields.slice(2,2+Math.floor((s.level-1)/27));
     if(s.level>1){
       const market=s.shuffle(seq(3));
-      duration[market[0]]--;
+      if(s.level<51)duration[market[0]]--;
       orders.length=0;
-      for(let i=0;i<6+Math.floor(s.tier/3);i++){
-        const items=[0,0,0],amount=min(7,2+Math.floor((i+s.tier)/2));
+      const total=28+Math.floor(progress*35);
+      const count=6+Math.floor((s.level-1)/30);
+      let remaining=total;
+      for(let i=0;i<count;i++){
+        const amount=Math.ceil(remaining/(count-i))-(i<count-1?1:0);
+        remaining-=amount;
+        const items=[0,0,0];
         for(let k=0;k<amount;k++)items[market[(i+k+Math.floor(s.api.random()*2))%3]]++;
         orders.push(items);
       }
     }
     const plots=Array(9).fill(null),stock=[0,0,0];
-    let choice=0,time=85+Math.floor(s.tier/3)*7,water=0,rain=0,order=0,count=0,coins=14;
+    let choice=0,time=85+Math.floor(progress*12),water=0,rain=0,order=0,count=0,coins=14;
     function grow(n){for(const p of plots)if(p)p.left=max(0,p.left-n);}
     function deliver(){
       while(order<orders.length&&orders[order].every((v,i)=>stock[i]>=v)){
@@ -576,10 +561,10 @@
     '照上方订单依次点选食材，金框标出下一份。',true,
     [['寿司一二','神速备餐','点帮厨，自动放入下一份正确食材，限三次。'],['饭团布布','加钟','连续交付三笔无误订单，奖励 5 秒。']],s=>{
     const names=['三文鱼','玉子','黄瓜','鲜虾','鱼籽','牛油果'];
-    const goal=10+Math.floor(s.tier/2)+(s.level%5===0?1:0);
-    let trays=seq(6),recipe=[],index=0,orders=0,combo=0,heart=3,time=60+s.tier,assist=3,clean=true;
+    const goal=10+Math.floor((s.level-1)*6/99), rotateEvery=s.level>80?2:s.level>55?3:4;
+    let trays=seq(6),recipe=[],index=0,orders=0,combo=0,heart=3,time=60-Math.floor((s.level-1)*17/99),assist=3,clean=true;
     function order(){
-      if((s.level>1&&!orders)||(s.tier>=3&&orders%4===0))trays=s.shuffle(seq(6));
+      if((s.level>1&&!orders)||(s.tier>=3&&orders%rotateEvery===0))trays=s.shuffle(seq(6));
       const size=min(5,2+Number(orders>=2)+Number(orders>=6)+Number(orders>=9)+Number(s.tier>=4));
       recipe=s.shuffle(seq(6)).slice(0,size);
       if(s.tier>=2&&orders%3===1)recipe[1]=recipe[0];
@@ -617,7 +602,7 @@
       draw(c){
         sky(c,'#ffd4ad','#fbebc6');
         for(let i=0;i<8;i++)rect(c,i*60-2,-17,64,131,i%2?'#f77961':'#fff1d4',26);
-        duo(c,s,'第 '+min(orders+1,goal)+' 位客人',(s.tier>=3?'每四单换盘':'从左到右配料')+' · 连续无误 '+combo+'/3');
+        duo(c,s,'第 '+min(orders+1,goal)+' 位客人',(s.tier>=3?'每 '+rotateEvery+' 单换盘':'从左到右配料')+' · 连续无误 '+combo+'/3');
         plate(c,18,104,444,119,'#fffaf0');
         recipe.forEach((k,i)=>{
           const x=240+(i-(recipe.length-1)/2)*84;
@@ -656,15 +641,17 @@
     '音符碰到金线时点对应列，也可按 D、F、J、K。',true,
     [['耳机一二','返听','每八次连续命中，下一拍判定范围加宽。'],['鼓手布布','补拍','前两次漏拍自动补救，保住连击。']],s=>{
     const track=[0,1,2,3,2,1,0,2,3,1,2,0,1,2,3,2, 0,2,1,3,2,0,3,1,0,1,3,2,3,1,2,0, 2,2,1,3,0,1,0,3,2,1,2,3,1,0,2,1];
-    const beats=48+8*Math.floor(s.tier/3),goal=Math.ceil(beats*(2/3+s.tier*.013));
+    const progress=(s.level-1)/99;
+    const beats=48+8*Math.floor((s.level-1)/30),goal=Math.ceil(beats*(2/3+progress*.22));
+    const tolerance=()=> (wide ? .25 : .175)-.055*progress;
     const lanes=s.level===1?seq(4):s.shuffle(seq(4));
-    const swing=s.level%3===0 ? .05 : 0;
+    const swing=s.level<21?0:.02+.035*progress;
     let clock=2;
     const notes=seq(beats,i=>{
       const phrase=Math.floor(i/8);
       const lane=lanes[track[(i+phrase*(s.level-1))%track.length]];
       const at=clock;
-      clock+=.53-s.tier*.013-min(.07,phrase*.015)+(i%2?swing:-swing);
+      clock+=.53-progress*.155-min(.07,phrase*.015)+(i%2?swing:-swing);
       return {lane,at};
     });
     const colors=['#ff959e','#8ce6cf','#ffdc80','#baa5fe'],flash=[0,0,0,0];
@@ -683,7 +670,7 @@
       if(i<0||i>3||s.t<1.2)return;
       const q=notes.find(q=>!q.done&&q.lane===i);
       const d=q?Math.abs(q.at-s.t):9;
-      if(d<=(wide ? .25 : .175))grade(q,d);
+      if(d<=tolerance())grade(q,d);
       else if(s.t<notes.at(-1).at+.18){
         combo=0;wide=false;judge='跟着金线';judgeTime=.23;points=max(0,points-18);
       }
@@ -700,7 +687,7 @@
           s.api.sound(pulse%4===0?'good':pulse%2?'hit':'tap');pulse++;
         }
         for(const q of notes){
-          if(q.done||s.t-q.at<=(wide ? .25 : .175))continue;
+          if(q.done||s.t-q.at<=tolerance())continue;
           if(rescue>0){rescue--;grade(q,.2,true);}
           else{q.done=true;wide=false;combo=0;miss++;judge='漏拍';judgeTime=.31;}
         }
@@ -715,7 +702,7 @@
           for(let j=0;j<8;j++)rect(c,x-41,120+((j*53+s.t*75)%380),82,1,'#fff6ff22',1);
           button(c,x,568,93,68,flash[i]>0?cream:colors[i],'DFJK'[i],26);
         }
-        const reach=wide?60:42;
+        const reach=tolerance()*240;
         rect(c,7,484-reach,466,reach*2,wide?'#ffdb653e':'#fff7cb20',12);
         path(c,[[9,484],[471,484]],gold,5);
         for(const q of notes){
@@ -739,10 +726,11 @@
     '按住弓向左下拉，沿虚线瞄准，松手发射。',true,
     [['羽毛一二','观风','拉弓时显示受风力和重力影响的弹道。'],['靶心布布','必中圈','点扩靶可让本箭的靶面变大，限两次。']],s=>{
     const start={x:156,y:416},targetX=401,gravity=460;
-    const arrows=8+Math.floor(s.tier/3),goal=Math.ceil(arrows*(5.52+s.tier*.21));
+    const progress=(s.level-1)/99;
+    const arrows=8+Math.floor((s.level-1)/30),goal=Math.ceil(arrows*(5.52+progress*2.65));
     const winds=[0,48,-42,70,-78,32,-60,93],ys=[326,258,358,288,367,247,303,269];
     if(s.level>1)for(let i=0;i<arrows;i++){
-      winds[i]=Math.round((s.api.random()*2-1)*(72+s.tier*12));
+      winds[i]=Math.round((s.api.random()*2-1)*(95+progress*120));
       ys[i]=Math.round(246+142*s.api.random());
     }
     let shot=0,total=0,fly=null,hold=null,rest=0,wide=false,boost=2,last=0;
@@ -753,7 +741,7 @@
       const a=clamp(start.x-x,0,145),b=clamp(y-start.y,-28,137);
       return {x:a*3.9,y:-b*3.9};
     }
-    function radius(){return wide?82:60-s.tier;}
+    function radius(){return (wide?82:60)-progress*18;}
     function arrow(c,x,y,a){
       c.save();c.translate(x,y);c.rotate(a);
       path(c,[[-51,0],[0,0]],ink,5);path(c,[[-51,0],[-4,0]],'#ffd783',2.5);
@@ -817,7 +805,7 @@
         s.api.face(c,1,targetX,y,r*.34);
         s.api.face(c,0,91,411,48);
         if(hold&&hold.x>=110){
-          for(let i=1;i<=19;i++){
+          for(let i=1;i<=19-Math.floor(progress*11);i++){
             const p=at(hold,i*.045);
             if(p.x>targetX+4||p.y>600)break;
             dot(c,p.x,p.y,4.1,i===19?gold:cream,ink,1.3);
