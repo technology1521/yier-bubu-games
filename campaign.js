@@ -2,12 +2,13 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const memory = new Map();
-  const limits = {sling:10,love:4,chess:120};
+  const limits = {cloud:120,sling:10,love:4,chess:120};
   const limit = id => limits[id] || (['picnic','orchard'].includes(id) ? 300 : 100);
   const speed = new Set(['tiles','push','pipes','slide','lights','link','mine','pair','bubble','snake','sushi','stack','blend',
     'maze','echo','odd','paint','dots','shadow','count','math','clock','sort','pattern','balance']);
   const stages=['入门','进阶','挑战','高手','专家'];
   function band(id,n){
+    if(id==='cloud')return window.CloudTrail.stage(n).region;
     if(id==='chess')return window.ParkGomoku.settings(n).title;
     const max=limit(id);
     return stages[max<5?Math.round((n-1)*4/(max-1)):Math.floor((n-1)*5/max)];
@@ -36,6 +37,10 @@
     sling:'先瞄准承重位置，再利用机关连锁击破。',love:'留意地面机关，按住方向键时也能起跳。'
   };
   function brief(id,start,end){
+    if(id==='cloud'){
+      const s=window.CloudTrail.stage(end);
+      return [s.region,'每五关迎战首领，章末挑战'+s.boss+'。本章掉落'+s.material+'。'];
+    }
     if(id==='chess'){
       const {title,hints,undos,stage}=window.ParkGomoku.settings(start);
       const focus=['练习连五','学会封堵','提防双三','预判反击','连续攻防','独立对弈'][stage];
@@ -128,6 +133,15 @@
           label.textContent=best+' 分';
           el.setAttribute('aria-label',el.getAttribute('aria-label')+'，本关最高 '+best+' 分');
           el.classList.add('withBest');el.append(label);
+        }
+        if(game.id==='cloud'){
+          const s=window.CloudTrail.stage(n);
+          el.title=s.name+(s.boss?' · '+s.boss:'');
+          el.setAttribute('aria-label',el.getAttribute('aria-label')+'，'+el.title);
+          if(s.boss){
+            el.querySelector('b').textContent+=' ⚔';
+            if(n>next)el.querySelector('svg')?.remove();
+          }
         }
         grid.append(el);
       }

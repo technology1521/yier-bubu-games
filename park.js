@@ -36,6 +36,7 @@
     c.drawImage(im,0,0,im.naturalWidth,h,x-size/2,y-size*.43,size,size*.86);
   }
   const freshGroups=['解谜','街机','谋略'];
+  const isFresh=g=>g.id==='cloud'||freshGroups.includes(g.group);
   const isBoard=id=>id==='chess'||id==='xiangqi'||window.ParkTactics?.isBoard(id);
   const formatOf=id=>isBoard(id)?'对弈':campaign.speed(id)?'竞速':'比拼';
   window.addParkGame=(id,title,group,genre,help,hint,autoIntro,skills)=>{
@@ -47,7 +48,7 @@
   };
   function pet(c,role,x,y,size,pose='idle',t=0){
     const slot=role==='extra'?2:Number(role==='mint');
-    const [name]=roles[current.id][slot];
+    const name=roles[current.id][slot][0]+(current.id==='cloud'?'-play':'');
     const closed=(t+.62*slot)%3.5>3.34 || pose==='hurt';
     let im=getPic('roles/'+name+(closed?'-blink':''));
     if(!im.naturalWidth)im=getPic('roles/'+name);
@@ -135,6 +136,7 @@
     });
   }
   const picks=[
+    ['cloud','锻造趁手的兵器，闯过六境寻回金铃！'],
     ['xiangqi','执红先行，和布布下一盘！'],
     ['maze','走过弯弯小路，找出藏起来的宝藏！'],
     ['picnic','和一二布布一起，守住美味野餐篮！'],
@@ -192,7 +194,7 @@
   },{rootMargin:'460px 0px'}):null;
   function paintCover(card){
     const game=byId.get(card.dataset.id);
-    card.querySelector('.cover').insertAdjacentHTML('afterbegin',freshGroups.includes(game.group)
+    card.querySelector('.cover').insertAdjacentHTML('afterbegin',isFresh(game)
       ? '<img class="liveCover" src="art/covers/'+game.id+'.webp" alt="" decoding="async">'
       : window.coverArt(game.id));
   }
@@ -200,7 +202,7 @@
   function visibleGames(){
     const terms=query.value.trim().toLowerCase().split(/\s+/);
     return ordered.filter(g=>{
-      if(filter==='上新'?!freshGroups.includes(g.group):filter==='已过关'?!clears.has(g.id):
+      if(filter==='上新'?!isFresh(g):filter==='已过关'?!clears.has(g.id):
         filter==='收藏'?!likes.has(g.id):filter!=='全部'&&g.group!==filter)return false;
       if(format.value&&format.value!==formatOf(g.id))return false;
       return terms.every(word=>g.keywords.includes(word));
@@ -244,7 +246,7 @@
     clears.watch(document.querySelectorAll('#cards .launch'));
     updateClears();
   }
-  const canvas=$('canvas'), ctx=canvas.getContext('2d'), veil=$('.veil'), keys=new Set(), lovePointers=new Set();
+  const canvas=$('canvas'), ctx=canvas.getContext('2d'), veil=$('.veil'), keys=new Set(), touchPointers=new Set();
   let game=null,current=null,mode='lobby',last=0,pointer=null,scroll=0,raf=0;
   let duel=null, settled=0, finishTimer=0, solo=null;
   let level=1, nextLevel=0, raceRound=0, raceStart=0, raceTimer=0;
@@ -334,8 +336,8 @@
     if(raceRound===match.round)return;
     raceRound=match.round;
     $('#go').disabled=false;
-    keys.clear();pointer=null;lovePointers.clear();mode='countdown';veil.hidden=true;
-    game=build(race.level);draw();
+    keys.clear();pointer=null;touchPointers.clear();mode='countdown';veil.hidden=true;
+    game=build(race.level,current.id==='cloud'?match:null);draw();
     duelPanel.hidden=false;
     $('#duelMessage').textContent=current.hint;
     $('#cancelDuel').hidden=true;
@@ -379,7 +381,7 @@
       $('#readyRace').hidden=true;
       veil.hidden=true;
       if(mode!=='waiting'){
-        cancelAnimationFrame(raf);mode='waiting';pointer=null;lovePointers.clear();veil.hidden=true;
+        cancelAnimationFrame(raf);mode='waiting';pointer=null;touchPointers.clear();veil.hidden=true;
       }
       $('#duelTitle').textContent=match.stopped?'连接已结束':match.available?(match.challenge?'邀请好友挑战第 '+match.challenge.level+' 关':'邀请好友下棋'):match.host?'双人房间':'好友对战';
       $('#duelMessage').textContent=match.message;
@@ -423,8 +425,8 @@
   }
   function clearPointers(){
     pointer=null;
-    for(const id of lovePointers)game?.up?.(0,0,id);
-    lovePointers.clear();
+    for(const id of touchPointers)game?.up?.(0,0,id);
+    touchPointers.clear();
   }
   function startDuel(id,host,n=level){
     const chess=isBoard(current.id);
@@ -596,7 +598,7 @@
     best[id]=Math.max(score,best[id]||0);save();
     if(won===true)clears.win(id);
     if(duel?.challenge){
-      mode='sending';keys.clear();pointer=null;lovePointers.clear();
+      mode='sending';keys.clear();pointer=null;touchPointers.clear();
       duel.submit({clear:won===true,score,ms:Math.max(0,Math.round(performance.now()-raceStart)),giveUp:false});
       return;
     }
@@ -636,7 +638,7 @@
     last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
   }
   function fresh(intro){
-    keys.clear();pointer=null;lovePointers.clear();cancelAnimationFrame(raf);
+    keys.clear();pointer=null;touchPointers.clear();cancelAnimationFrame(raf);
     nextLevel=0;
     game=build(level);
     draw();
@@ -684,7 +686,7 @@
   function hide(){
     if(!current)return;
     closeDuel();solo=null;
-    mode='lobby';keys.clear();pointer=null;lovePointers.clear();cancelAnimationFrame(raf);
+    mode='lobby';keys.clear();pointer=null;touchPointers.clear();cancelAnimationFrame(raf);
     game=null;current=null;
     document.title='一二布布游乐园';
     document.body.classList.remove('playing');
@@ -709,29 +711,29 @@
   }
   canvas.onpointerdown=e=>{
     if(e.button!==0||mode!=='play')return;
-    const multi=current?.id==='love';
-    if(multi?lovePointers.has(e.pointerId):pointer!==null)return;
+    const multi=game?.multiTouch || current?.id==='love';
+    if(multi?touchPointers.has(e.pointerId):pointer!==null)return;
     e.preventDefault();unlock();canvas.focus({preventScroll:true});
-    if(multi)lovePointers.add(e.pointerId);else pointer=e.pointerId;
+    if(multi)touchPointers.add(e.pointerId);else pointer=e.pointerId;
     canvas.setPointerCapture(e.pointerId);input('down',e,e.pointerId);
   };
   canvas.onpointermove=e=>{
-    if(current?.id==='love'){
-      if(lovePointers.has(e.pointerId))input('move',e,e.pointerId);
+    if(game?.multiTouch || current?.id==='love'){
+      if(touchPointers.has(e.pointerId))input('move',e,e.pointerId);
       return;
     }
     if(pointer===e.pointerId)input('move',e,e.pointerId);
   };
   canvas.onpointerup=e=>{
-    if(current?.id==='love'){
-      if(lovePointers.delete(e.pointerId))input('up',e,e.pointerId);
+    if(game?.multiTouch || current?.id==='love'){
+      if(touchPointers.delete(e.pointerId))input('up',e,e.pointerId);
       return;
     }
     if(pointer===e.pointerId){pointer=null;input('up',e,e.pointerId)}
   };
   canvas.onpointercancel=e=>{
-    if(current?.id==='love'){
-      if(lovePointers.delete(e.pointerId))input('up',e,e.pointerId);
+    if(game?.multiTouch || current?.id==='love'){
+      if(touchPointers.delete(e.pointerId))input('up',e,e.pointerId);
       return;
     }
     if(pointer===e.pointerId){pointer=null;pause()}
@@ -766,7 +768,7 @@
       dot.setAttribute('aria-label','推荐 '+byId.get(id).title);
       dot.onclick=()=>feature(i);$('#dots').append(dot);
     });
-    feature(filter==='儿童'?1:0);
+    feature(filter==='儿童'?2:filter==='策略'?1:0);
     phone.addEventListener('change',()=>feature(slide));
     $('#next').onclick=()=>feature(slide+1);$('#prev').onclick=()=>feature(slide-1);
     $('#start').onclick=()=>launch(picks[slide][0]);
@@ -775,6 +777,7 @@
       const dx=e.changedTouches[0].clientX-startX;
       if(Math.abs(dx)>45)feature(slide-Math.sign(dx));
     };
+    ordered.push(byId.get('cloud'));
     const byGroup=freshGroups.map(name=>catalog.filter(g=>g.group===name));
     const featured=['xiangqi','picnic','chess','maze','meadow','blend'].map(id=>byId.get(id));
     // Mix the three new collections in the main shelf so the first screen has variety.
@@ -805,8 +808,9 @@
       btn.setAttribute('aria-pressed',filter===f);
       btn.onclick=()=>{
         filter=f;
-        if(f==='儿童')feature(1);
-        if(f==='策略'||f==='上新')feature(0);
+        if(f==='儿童')feature(2);
+        if(f==='策略')feature(1);
+        if(f==='上新'||f==='动作')feature(0);
         applySearch();
       };
       $('#filters').append(btn);

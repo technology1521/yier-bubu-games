@@ -1,8 +1,12 @@
-# 新增的 105 款游戏
+# 新增的 106 款游戏
 
 [进入上新区](https://technology1521.github.io/yier-bubu-games/?tab=new) · [好友对弈](https://technology1521.github.io/yier-bubu-games/?mode=对弈) · [同关竞速](https://technology1521.github.io/yier-bubu-games/?mode=竞速) · [同关比拼](https://technology1521.github.io/yier-bubu-games/?mode=比拼)
 
-每款 100 关。可以用搜索框查游戏名、玩法或操作关键词。单人闯关保留每关的最佳通关分数，重复挑战不影响下一关的解锁进度。进入游戏后可以暂停查看规则，点头像看角色技能。
+《云海寻铃记》有 120 关，其余各 100 关。可以用搜索框查游戏名、玩法或操作关键词。单人闯关保留每关的最佳通关分数，重复挑战不影响下一关的解锁进度。进入游戏后可以暂停查看规则，点头像看角色技能。
+
+## [云海寻铃记](https://technology1521.github.io/yier-bubu-games/#cloud)
+
+横版动作闯关。选一二或布布进入六境，收集材料锻造四种武器，用两种技能搭配普攻、跳跃和闪避。每五关挑战一位首领。支持邀请好友同关比拼。
 
 ## [解谜](https://technology1521.github.io/yier-bubu-games/?tab=mind)
 

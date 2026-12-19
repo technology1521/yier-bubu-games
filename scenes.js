@@ -9,6 +9,30 @@ window.parkScene=(id,phone)=>{
   const medal=(x,y,symbol,tone)=>'<g transform="translate('+x+' '+y+')"><circle cy="7" r="41" fill="#ad5f32"/><circle r="41" fill="#ffe2a4" stroke="#934c2f" stroke-width="3"/><circle r="33" fill="#fff0c7" stroke="'+tone+'" stroke-width="2"/><text y="16" text-anchor="middle" font-size="46" font-weight="900" fill="'+tone+'" stroke="none">'+symbol+'</text></g>';
   const view=phone?'50 0 680 320':'0 0 1160 320';
   const shift=phone?'translate(-73 48) scale(.73 .735)':'';
+  if(id==='cloud')return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="jade" x2="0" y2="1"><stop stop-color="#78c9c2"/><stop offset=".65" stop-color="#fff5ca"/><stop offset="1" stop-color="#ffda96"/></linearGradient>
+      <linearGradient id="peaks" x2="0" y2="1"><stop stop-color="#529996"/><stop offset="1" stop-color="#bcdfce"/></linearGradient>
+    </defs>
+    <path fill="url(#jade)" d="M0 0H1160V320H0z"/>
+    <circle cx="${phone?555:869}" cy="133" r="118" fill="#fff6c8" stroke="#fffff788" stroke-width="8"/>
+    ${repeat(10,i=>'<path transform="translate('+i*136+' '+(33+44*Math.cos(i*7))+')" fill="url(#peaks)" opacity=".7" d="M-194 284Q-9 112-8 60Q12-1 42 71T140 258Z"/>')}
+    <path fill="#438884" d="M0 320V173Q304 63 386 139T583 83L622 177Q675 286 935 183L1014 124L1082 153L1160 48V320Z"/>
+    <g transform="${shift}">
+      <path fill="#dcf1d9" d="M340 296Q390 203 573 228T960 248Q1053 156 1141 220L1204 340H390Z"/>
+      <g fill="#fffaf0" stroke="#fff0c0" stroke-width="4">
+        ${repeat(13,i=>'<ellipse cx="'+(480+i*61)+'" cy="'+(294+22*Math.sin(i))+'" rx="91" ry="45"/>')}
+      </g>
+      ${pic('roles/cloud-a',554,0,275,277,-9)+pic('roles/cloud-b',786,4,262,264,8,'later')}
+      <g transform="translate(811 222) rotate(13)" stroke="#9f5735" stroke-width="4" stroke-linejoin="round">
+        <circle cy="-25" r="11" fill="none"/><circle cy="16" r="10" fill="#f9aa34"/>
+        <path d="M-32 14Q-22 7-22-7A22 22 0 0 1 22-7Q22 7 32 14Z" fill="#ffc33d"/>
+        <path d="M-12-8Q-11-17-4-17" fill="none" stroke="#fff4ba" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      ${repeat(12,i=>'<path fill="#ffdd72" stroke="#fff8d3" stroke-width="2" transform="translate('+(530+i*51)+' '+(30+(i*113)%202)+') scale('+(i%2?.65:1)+')" d="M0-16Q2-2 13 0Q2 2 0 16Q-2 2-13 0Q-2-2 0-16"/>')}
+    </g>
+    <path fill="#fff9e8" d="M0 301Q313 221 540 301T930 296Q1042 243 1160 255V320H0Z"/>
+  </svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" preserveAspectRatio="none">
     <defs>
       <linearGradient id="hsky" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
