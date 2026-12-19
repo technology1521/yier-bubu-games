@@ -56,9 +56,18 @@
     let result = outcome(moves), ready = [false, false];
     let peer, channel, deadline, heartbeat, lastSeen, closed = false, stopped = false;
     let connected = false, listening = false, pending = false, message = '';
-    let relay, tick, slow = false, generation = 0, started, directAgain, relayAgain;
-    let peerTries, relayTries, absent, nextKnock, activeAddress;
+    let tick, slow = false, generation = 0, started, directAgain;
+    let peerTries, absent, activeAddress, joinSent, lastStatus = '';
     const relayCapable = v2 && typeof window.openParkRelay === 'function';
+    const routes = (relayCapable ? window.parkRoutes : []).map(route=>({route}));
+    const openRoutes = () => routes.filter(s=>s.link?.open);
+    const readiness = () => {
+      const n=openRoutes().filter(s=>s.route!=='local').length;
+      if (channel && !connected) return '等待房主同步对局';
+      if (n) return '已连上 '+n+' 条备用线路';
+      if (listening) return '已连上对战服务，正在尝试直连';
+      return '尚未连上公网服务';
+    };
     const address = challenge ? 'yibu-'+challenge.id+'-'+challenge.level+'-'+room : 'yibu-'+boardId+'-' + room;
     const local = host ? 0 : 1;
     let running=false, reports=[null,null], rival='', lastUpdate=0;
@@ -105,8 +114,10 @@
       get color() { return (round + local - 1) % 2 + 1; },
       get result() { return result; },
       get connected() { return connected; },
-      get available() { return host && (listening || !!relay?.open) && !opponent; },
+      get available() { return host && (listening || openRoutes().length>0) && !opponent; },
       get slow() { return slow; },
+      get network() { return stopped ? lastStatus : readiness(); },
+      get route() { return channel?.relay?.route || 'direct'; },
       get viaRelay() { return !!channel?.relay; },
       get waiting() { return ready[local]; },
       get requested() { return ready[1-local]; },
@@ -272,12 +283,18 @@
       generation++;
       clearInterval(tick);
       clearTimeout(deadline);
+      const previous=peer;
+      peer=null;
+      listening=false;
       detach();
-      destroyPeer();
-      relay?.close();
-      relay = null;
+      previous?.destroy();
+      for (const s of routes) {
+        s.link?.close();
+        s.link=null;
+      }
     }
     function stop(text) {
+      lastStatus=readiness();
       stopped = true;
       cleanup();
       show(text);
@@ -289,12 +306,13 @@
       const elapsed = Date.now() - started;
       slow = elapsed >= 4500 && !game.available;
       let text;
-      if (host && game.available) text = '把链接发给好友，分享后请回到这里等候。';
+      if (host && game.available) text = '把邀请码或链接发给好友，保持页面打开。';
       else if (host && opponent) text = '好友暂时离线，正在等待重连…';
       else if (host) text = slow ? '建房较慢，正在重试。请保持页面打开。' : '正在创建双人房间…';
       else if (navigator.onLine === false) text = '网络已断开，恢复联网后请点重新连接。';
-      else if (absent) text = '房主还没回应，请让房主回到邀请页面。';
-      else if (slow && relayCapable) text = '正在尝试备用线路，请让房主保持页面打开。';
+      else if (channel) text = '已联系房主，正在同步对局…';
+      else if (slow && relayCapable && !openRoutes().some(s=>s.route!=='local') && !listening) text = '联机服务暂时连不上，正在重试。';
+      else if (absent || slow) text = '尚未收到房主回应，请确认房间还开着。';
       else text = listening ? '正在连接房主…' : '正在加入好友房间…';
       if (text !== message) show(text);
       else onChange(game);
@@ -325,7 +343,7 @@
       };
     }
     function onRelay(r, {from, to, seq, data}) {
-      if (relay !== r || stopped || closed) return;
+      if (!routes.some(s=>s.link===r) || stopped || closed) return;
       // A host refresh creates a new socket while the guest may still be
       // waiting on the previous one. Confirm the new host before resuming.
       if (!host && data.kind === 'online' && to === '*' && channel?.relay === r && channel.remote !== from) {
@@ -338,12 +356,13 @@
       }
       if (!host && data.kind === 'here' && to === r.id && (!channel || (channel.relay === r && channel.remote !== from))) {
         attach(relayLink(r, from, null, seq));
+        joinSent = Date.now();
         r.send(from, {kind:'join', seat});
         return;
       }
       if (to !== r.id) return;
       if (host && data.kind === 'join') {
-        if (channel?.remote === from) return;
+        if (channel?.remote === from) {snapshot();return;}
         attach(relayLink(r, from, data.seat, seq));
         return;
       }
@@ -351,27 +370,30 @@
       channel.seq = seq;
       receive(data);
     }
-    function knock() {
-      if (!host && !channel && relay?.open) {
-        relay.send('*', {kind:'knock'});
-        nextKnock = Date.now() + 1250;
+    function knock(s) {
+      if (!host && !channel && s.link?.open) {
+        s.link.send('*', {kind:'knock'});
+        s.knockAt = Date.now() + 1250;
       }
     }
-    function openRelay() {
-      if (!relayCapable || relay || closed || stopped) return;
-      relayTries++;
-      relay = window.openParkRelay(room, address, onRelay, r => {
-        if (relay !== r) return;
+    function openRelay(s) {
+      if (s.link || closed || stopped) return;
+      s.link=window.openParkRelay(room,address,onRelay,r=>{
+        if (s.link!==r) return;
+        s.failures=0;
         if (host && opponent) r.send('*',{kind:'online'});
-        knock();
+        knock(s);
         waiting();
-      }, r => {
-        if (relay !== r) return;
-        relay = null;
-        relayAgain = Date.now() + Math.min(6000, 1200 * relayTries);
-        if (channel?.relay === r) { lost(); return; }
+      },r=>{
+        if (s.link!==r) return;
+        s.link=null;
+        s.due=Date.now()+Math.min(12000,1200*++s.failures);
+        if (channel?.relay===r) {lost();return;}
         waiting();
-      });
+      },s.route);
+    }
+    function fallback() {
+      for (const s of routes) if (!s.failures && !s.link) openRelay(s);
     }
     function directFailed(source, reason) {
       if (source !== peer || closed || stopped) return;
@@ -379,7 +401,7 @@
       if (channel && !channel.relay) return;
       destroyPeer();
       directAgain = Date.now() + Math.min(4500, 1200 * peerTries);
-      if (relayTries === 0) openRelay();
+      if (host || !channel) fallback();
       waiting();
     }
     function connect() {
@@ -387,7 +409,7 @@
       let current;
       peerTries++;
       try { current = peer = new window.Peer(host ? activeAddress : 'yibu-guest-' + token()); }
-      catch { directAgain = Infinity; openRelay(); return; }
+      catch { directAgain = Infinity; fallback(); return; }
       current.on('open', () => {
         if (current !== peer) return;
         listening = true;
@@ -417,8 +439,14 @@
       if (closed || stopped) return;
       const now = Date.now();
       if (!connected && !game.available && !slow && now-started >= 4500) waiting();
-      if (!relay && now >= relayAgain && (host || !channel)) openRelay();
-      if (now >= nextKnock) knock();
+      for (const s of routes) {
+        if (!s.link && now >= s.due && (host || !channel)) openRelay(s);
+        if (now >= s.knockAt) knock(s);
+      }
+      if (!host && !connected && channel?.relay && now - joinSent >= 2000) {
+        channel.send({kind:'join',seat});
+        joinSent=now;
+      }
       if (!peer && now >= directAgain && (host || !channel)) connect();
     }
     async function start() {
@@ -427,13 +455,17 @@
       const gen = generation;
       stopped = slow = absent = false;
       started = Date.now();
-      directAgain = nextKnock = 0;
-      relayAgain = started + (host ? 900 : 2300);
+      directAgain = 0;
+      for (const s of routes) {
+        s.due = started + (host || s.route==='local' ? 0 : 1400);
+        s.failures = s.knockAt = 0;
+      }
       activeAddress = null;
-      peerTries = relayTries = 0;
+      peerTries = 0;
       armDeadline();
       waiting();
       tick = setInterval(check, 500);
+      check();
       try {
         const addr = v2 ? crypto.subtle.digest('SHA-256', new TextEncoder().encode('direct/' + address))
           .then(buf => 'yibu-' + Array.from(new Uint8Array(buf), n => n.toString(16).padStart(2,'0')).join('')) : address;
@@ -443,7 +475,7 @@
         connect();
       } catch {
         if (gen !== generation) return;
-        if (relayCapable) openRelay();
+        if (relayCapable) fallback();
         else stop('联机组件加载失败，请用系统浏览器重试。');
       }
     }

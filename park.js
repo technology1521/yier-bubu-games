@@ -272,7 +272,17 @@
     $('#hint').textContent=active?'好友对战 · 双方同意后可再来一局':current.hint;
     canvas.setAttribute('aria-label',active&&chess?current.title+'好友对战，轮流走棋':current.title+'。'+current.help);
   }
+  let roomCode='', stopOffering=null, codeOnline=false, codeWait=0, codeSlow=false;
+  function stopCode(){
+    stopOffering?.();
+    clearTimeout(codeWait);
+    codeSlow=false;
+    stopOffering=null;
+    codeOnline=false;
+  }
   function closeDuel(leaving=true){
+    stopCode();
+    roomCode='';
     clearTimeout(finishTimer);
     clearTimeout(raceTimer);
     raceRound=0;
@@ -345,6 +355,23 @@
   function renderDuel(match){
     if(duel!==match)return;
     duelPanel.hidden=match.connected&&mode!=='countdown';
+    if (match.available && roomCode && !stopOffering) {
+      codeWait=setTimeout(()=>{
+        if (duel===match && match.available) {codeSlow=true;renderDuel(match)}
+      },7000);
+      stopOffering=ParkInvite.lookup(roomCode, $('#inviteLink').value.split('#')[1], null, routes=>{
+        if (duel!==match || !match.available) return;
+        codeOnline=routes.some(r=>r!=='local');
+        renderDuel(match);
+      });
+    }
+    if (!match.available) stopCode();
+    if (match.connected && $('#joinDialog').open) closeJoin();
+    $('#joinOther').hidden=match.connected || (match.host && !match.stopped);
+    const net=$('#netStatus');
+    net.hidden=match.connected || (!match.available&&!match.stopped&&!match.slow);
+    net.textContent=match.available&&roomCode ?
+      (codeOnline?'邀请码已就绪':codeSlow?'公网邀请码还没连上，可先试邀请链接或同浏览器另开一页。':'正在连接邀请码服务，可先试邀请链接') : match.network;
     if(!match.connected){
       clearTimeout(finishTimer);
       clearTimeout(raceTimer);raceRound=0;
@@ -356,12 +383,13 @@
       }
       $('#duelTitle').textContent=match.stopped?'连接已结束':match.available?(match.challenge?'邀请好友挑战第 '+match.challenge.level+' 关':'邀请好友下棋'):match.host?'双人房间':'好友对战';
       $('#duelMessage').textContent=match.message;
-      $('#retryDuel').hidden=!(match.stopped||match.slow);
+      $('#retryDuel').hidden=!(match.stopped||match.slow||(codeSlow&&!codeOnline));
       $('#inviteTools').hidden=!match.available;
       $('#copyInvite').disabled=!match.available;
       return;
     }
-    $('#hint').textContent=(match.viaRelay?'好友对战 · 备用线路':'好友对战')+' · 双方同意后可再来一局';
+    const routeName={local:'同浏览器',main:'备用线路一',second:'备用线路二'}[match.route];
+    $('#hint').textContent='好友对战'+(routeName?' · '+routeName:'')+' · 双方同意后可再来一局';
     if(match.challenge){renderRace(match);return}
     if(mode==='waiting'||(mode==='result'&&!match.result)){
       $('#go').disabled=false;
@@ -414,6 +442,9 @@
     }
     const base=location.protocol==='file:'?'https://technology1521.github.io/yier-bubu-games/':location.origin+location.pathname;
     $('#inviteLink').value=base+invitePath;
+    roomCode=host&&v2&&window.ParkInvite&&window.parkRoutes ? ParkInvite.issue(id) : '';
+    $('#codeTools').hidden=!roomCode;
+    $('#inviteCode').textContent=roomCode?ParkInvite.format(roomCode):'';
     $('#copyNotice').textContent=window.ParkTactics?.isBoard(current.id)?'首局你是一二，先手。请保持房间打开':chess?'首局你执'+(current.id==='xiangqi'?'红':'黑')+'先手，请保持房间打开':(challenge.speed?'同关竞速':'同关比分')+' · 请保持房间打开';
     [...document.querySelectorAll('.seats img')].forEach((el,i)=>{el.src='art/roles/'+roles[current.id][i][0]+'.webp'});
     $('#shareInvite').hidden=!navigator.share;
@@ -440,6 +471,96 @@
       if(restore.mode==='pause')pause();
       if(restore.mode==='intro')fresh(true);
     }else fresh(true);
+  }
+  let cancelLookup=null, lookupDeadline=0, pausedForJoin=false;
+  function resetLookup(){
+    cancelLookup?.();cancelLookup=null;
+    clearTimeout(lookupDeadline);
+    $('#joinSubmit').disabled=false;
+    $('#joinSubmit').textContent='加入房间';
+    $('#joinError').textContent='';
+  }
+  function closeJoin(){
+    resetLookup();
+    $('#joinDialog').close();
+    if(pausedForJoin && mode==='pause' && !duel)resume();
+    pausedForJoin=false;
+  }
+  function openJoin(){
+    resetLookup();
+    pausedForJoin=!!current && !duel && mode==='play';
+    if(pausedForJoin)pause();
+    $('#roomInput').value='';
+    $('#joinDialog').showModal();
+    $('#roomInput').focus();
+  }
+  function joinPath(path,v2){
+    const m=/^([a-z]+)\/(?:(\d{1,3})\/)?([a-f0-9]{32})$/.exec(path);
+    const error=$('#joinError');
+    if(!m||!byId.has(m[1])||(isBoard(m[1])?m[2]!==undefined:
+        !(Number(m[2])>=1&&Number(m[2])<=campaign.limit(m[1])))){
+      error.textContent='邀请链接不完整，请复制完整链接。';return;
+    }
+    if(v2&&!window.crypto?.subtle){
+      error.textContent='请在浏览器里打开 HTTPS 版游乐园再加入。';return;
+    }
+    if(duel?.host && duel.room===m[3]){
+      error.textContent='你是房主，请让好友输入这个邀请码。';return;
+    }
+    pausedForJoin=false;
+    closeJoin();
+    if(duel?.room===m[3]&&location.hash==='#'+path){duel.retry();return}
+    const url=new URL(location.href);
+    if(v2)url.searchParams.set('net','2');else url.searchParams.delete('net');
+    url.hash=path;
+    const push=!current;
+    history[push?'pushState':'replaceState']({fromPark:push||!!history.state?.fromPark},'',url);
+    show(path);
+  }
+  function submitJoin(e){
+    e.preventDefault();
+    if(cancelLookup)return;
+    const input=$('#roomInput'), error=$('#joinError'), raw=input.value.trim();
+    resetLookup();
+    if(!raw){error.textContent='请先输入邀请码。';input.focus();return}
+    if(raw.includes('#')){
+      try{
+        const url=new URL(raw,location.href);
+        if(!['http:','https:','file:'].includes(url.protocol))throw Error();
+        joinPath(url.hash.slice(1),url.searchParams.get('net')==='2');
+      }catch{error.textContent='请粘贴完整的游戏邀请链接。'}
+      return;
+    }
+    if(!window.crypto?.subtle || !window.ParkInvite || !window.parkRoutes){
+      error.textContent='请在新版浏览器中打开 HTTPS 版游乐园，或粘贴邀请链接。';return;
+    }
+    const code=ParkInvite.normalize(raw);
+    if(!code){error.textContent='请核对 12 位邀请码，可以省略横线。';input.select();return}
+    if(roomCode===code){error.textContent='你是房主，请把邀请码发给好友。';return}
+    input.value=ParkInvite.format(code);
+    $('#joinSubmit').disabled=true;
+    $('#joinSubmit').textContent='正在查找房间…';
+    let online=false;
+    cancelLookup=ParkInvite.lookup(code,null,path=>joinPath(path,true),routes=>{
+      online=routes.some(r=>r!=='local');
+      error.textContent=online?'已连上服务，等待房主回应。':'正在连接邀请码服务…';
+    });
+    lookupDeadline=setTimeout(()=>{
+      resetLookup();
+      error.textContent=online?'房主未回应。请核对邀请码，并让房主回到邀请页面。':'邀请码服务暂时连不上，请试试粘贴邀请链接。';
+    },15000);
+  }
+  async function copyCode(){
+    if(!roomCode)return;
+    const code=$('#inviteCode');
+    try{
+      await navigator.clipboard.writeText(code.textContent);
+      $('#copyNotice').textContent='邀请码已复制。请保持这个页面打开。';
+    }catch{
+      const selection=getSelection(),range=document.createRange();
+      range.selectNodeContents(code);selection.removeAllRanges();selection.addRange(range);
+      $('#copyNotice').textContent='已选中邀请码，请长按或按 Ctrl+C 复制。';
+    }
   }
   async function copyInvite(){
     const input=$('#inviteLink');
@@ -619,7 +740,7 @@
   canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   canvas.oncontextmenu=e=>e.preventDefault();
   window.addEventListener('keydown',e=>{
-    if($('#book').open||$('#levels').open||!current||e.metaKey||e.altKey||e.ctrlKey)return;
+    if($('#joinDialog').open||$('#book').open||$('#levels').open||!current||e.metaKey||e.altKey||e.ctrlKey)return;
     if(e.key==='Escape'||e.key.toLowerCase()==='p'){
       e.preventDefault();if(!e.repeat)pause();return;
     }
@@ -632,7 +753,7 @@
   window.addEventListener('blur',()=>{keys.clear();if(mode==='play')pause()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
   window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
-  window.addEventListener('pagehide',()=>{if(duel)closeDuel(false)});
+  window.addEventListener('pagehide',()=>{if($('#joinDialog').open)closeJoin();if(duel)closeDuel(false)});
   window.addEventListener('pageshow',e=>{if(e.persisted&&location.hash.includes('/'))show(location.hash.slice(1))});
   window.openPark=()=>{
     for(const g of catalog)if(!games.has(g.id))throw new Error('缺少游戏 '+g.id);
@@ -721,6 +842,12 @@
       unlock();sound('tap');
       startDuel(window.ParkDuel.token(),true);
     };
+    $('#joinLobby').onclick=$('#joinGame').onclick=$('#joinOther').onclick=openJoin;
+    $('#joinForm').onsubmit=submitJoin;
+    $('#joinClose').onclick=closeJoin;
+    $('#joinDialog').oncancel=e=>{e.preventDefault();closeJoin()};
+    $('#roomInput').oninput=resetLookup;
+    $('#copyCode').onclick=copyCode;
     $('#copyInvite').onclick=copyInvite;
     $('#inviteLink').onclick=e=>e.target.select();
     $('#shareInvite').onclick=async()=>{

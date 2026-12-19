@@ -97,21 +97,37 @@ canvas{width:100%;aspect-ratio:3/4;display:block;touch-action:none;outline:none;
 #clearResult{color:#1b7657;margin-top:5px}
 .pop button{display:flex;margin:17px auto 0}
 #exit{color:#87614a;font-size:14px;padding:4px}
-#inviteFriend{padding:7px 12px;background:#daf3e6;color:#176247;border:1px solid #b2e3ce;border-radius:24px;font-size:14px;gap:5px;white-space:nowrap}
-#inviteFriend svg{width:17px;height:17px}
+#inviteFriend,#joinGame,#joinLobby{padding:7px 12px;background:#daf3e6;color:#176247;border:1px solid #b2e3ce;border-radius:24px;font-size:14px;gap:5px;white-space:nowrap}
+#inviteFriend svg,#joinGame svg,#joinLobby svg{width:17px;height:17px}
+#joinGame{background:#eef5ff;color:#355d89;border-color:#cadff6}
+#joinLobby{height:38px;font-size:15px;box-shadow:0 2px 0 #acd9c656}
+#joinLobby svg,#joinTitle svg{transform:rotate(-10deg)}
 #duelPanel{position:absolute;inset:0;display:grid;place-items:center;background:#39261a78;backdrop-filter:blur(3px)}
 #duelPanel .pop{padding:18px;width:min(92%,350px)}
+#duelMessage{text-wrap:balance}
 .seats{display:flex;align-items:center;justify-content:center;gap:10px;color:#dc6340;font-size:20px;font-style:italic}
 .seats img{width:78px;height:92px;object-fit:contain}
-#inviteLink{width:100%;padding:10px 12px;margin-top:12px;background:white;border:1px solid #efdbca;border-radius:12px;color:#744b37;font-size:16px}
+#netStatus:empty,#joinError:empty{display:none}
+#netStatus,#copyNotice{margin-top:6px;color:#80614f;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#duelPanel .pop:has(#inviteTools:not([hidden])){padding:14px}
+#inviteTools{margin-top:12px}
+#duelPanel:has(#inviteTools:not([hidden])) .seats img{height:56px;width:52px}
+#codeTools,.inviteLinks,.duelNav{display:flex;align-items:center;gap:6px;justify-content:center}
+#codeTools{margin-bottom:10px;padding:5px;border:1px dashed #91c7aa;background:#e9f9ef;border-radius:14px}
+#inviteCode{color:#155940;font:800 clamp(15px,4.5vw,19px)/1.4 Consolas,monospace;white-space:nowrap;user-select:all;-webkit-user-select:all;flex:1;cursor:text}
+#copyCode,#duelPanel #copyInvite{white-space:nowrap;font-size:13px;padding:0 9px;min-height:36px;min-width:0;margin:0;border-radius:10px;letter-spacing:0}
+#copyCode{color:white;background:#23815e}
+#inviteLink{flex:1;min-width:0;padding:8px;background:white;border:1px solid #efdbca;border-radius:10px;color:#744b37;font-size:16px;text-overflow:ellipsis}
 #duelPanel .primary{font-size:16px;min-height:42px;margin-top:12px}
 #duelPanel button:disabled,.pop #go:disabled{opacity:.75;cursor:default}
-#shareInvite{color:#176247;font-size:15px}
-#copyNotice{font-size:12px;color:#80614f}
+#shareInvite,#joinOther{color:#176247;font-size:14px}
+#shareInvite{margin-top:12px;min-height:28px}
+.duelNav{gap:18px;margin-top:11px}
+.duelNav button{margin:0;min-height:32px}
 #cancelDuel{font-size:14px;color:#81503b;padding:4px}
 #gameMenu,#raceBar{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:14px}
 #gameMenu button{height:34px}
-#chooseLevel{flex:1;background:#ffebcd;border:1px solid #f5d6ab;padding:0 14px;justify-content:space-between;border-radius:24px;color:#804722}
+#chooseLevel{flex:1;background:#ffebcd;border:1px solid #f5d6ab;padding:0 10px;justify-content:space-between;border-radius:24px;color:#804722}
 #difficulty{margin-right:auto;color:#824317;border-radius:20px;padding:2px 8px;background:#fffc;white-space:nowrap}
 #chooseLevel{gap:8px;white-space:nowrap}
 #levelBrief{margin:0 0 15px;display:flex;align-items:center;gap:9px;font-size:13px;line-height:1.5;color:#795036}
@@ -121,8 +137,18 @@ canvas{width:100%;aspect-ratio:3/4;display:block;touch-action:none;outline:none;
 #rivalStatus{flex:1;text-align:center;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #forfeit{color:#9a4937;min-width:38px;padding:4px}
 #room:has(#gameMenu:not([hidden])),#room:has(#raceBar:not([hidden])){--gap:195px}
-#levels{padding:0;width:min(94vw,418px);border:0;border-radius:26px;color:var(--ink);background:var(--light);box-shadow:var(--shadow);max-height:92dvh}
-#levels::backdrop{background:#44221a78;backdrop-filter:blur(4px)}
+#levels,#joinDialog{padding:0;width:min(94vw,418px);border:0;border-radius:26px;color:var(--ink);background:var(--light);box-shadow:var(--shadow);max-height:92dvh}
+#levels::backdrop,#joinDialog::backdrop{background:#44221a78;backdrop-filter:blur(4px)}
+body:has(#joinDialog[open]){overflow:hidden}
+#joinTitle{display:flex;align-items:center;gap:8px;font-size:21px;margin:0}
+#joinTitle svg{color:#23815e;width:26px;height:26px}
+#joinClose{font-size:24px}
+#joinForm label,#joinError{display:block;font-size:14px;line-height:1.6;color:#705140;text-wrap:pretty}
+#roomInput{display:block;width:100%;padding:13px;margin-top:10px;border:1px solid #efdbca;border-radius:13px;background:white;color:var(--ink);font:inherit;font-size:16px}
+#roomInput:focus{outline:2px solid #23815e;outline-offset:1px}
+#joinError{color:#ad3620;margin-top:8px;overflow-wrap:anywhere}
+#joinSubmit{display:flex;margin:20px auto 5px;min-height:44px;font-size:16px}
+#joinSubmit:disabled,#copyCode:disabled{opacity:.7;cursor:wait}
 #levelMascot{width:62px;height:70px;object-fit:contain;margin-right:10px}
 #levels .bookHead div{flex:1}
 #levels h2{font-size:21px}
@@ -151,8 +177,8 @@ canvas{width:100%;aspect-ratio:3/4;display:block;touch-action:none;outline:none;
  #raceBar{padding:1px 7px}
 }
 @media(max-width:420px),(max-height:665px){
- #inviteFriend{font-size:13px;padding:7px 9px}
- #inviteFriend svg{display:none}
+ #inviteFriend,#joinGame{font-size:13px;padding:7px 9px}
+ #inviteFriend svg,#joinGame svg{display:none}
  #chooseLevel{padding-inline:9px;gap:5px}
  #difficulty{padding:2px 6px}
  #levelBrief{font-size:12px}
@@ -163,7 +189,7 @@ canvas{width:100%;aspect-ratio:3/4;display:block;touch-action:none;outline:none;
  #chooseLevel{gap:4px;padding-inline:7px}
  #difficulty{padding-inline:4px}
  #levelGrid svg,#levelGrid small{width:10px;height:10px;bottom:2px;right:2px}
- #duelPanel .pop{padding:10px}
+ #duelPanel .pop,#duelPanel .pop:has(#inviteTools:not([hidden])){padding:10px}
  .seats{display:none}
 }
 @keyframes pop{from{transform:scale(.8);opacity:0}70%{transform:scale(1.06)}}
@@ -361,3 +387,48 @@ body:has(#book[open]){overflow:hidden}
 #levelGrid button.withBest{flex-direction:column;gap:1px}
 #levelGrid .withBest small{right:5px;top:4px;bottom:auto}
 .stageBest{font-size:clamp(9px,2.7vw,12px);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Leave room for both invite actions as the game board shrinks. */
+#console{container-type:inline-size}
+@container (max-width:489px){
+ #gameMenu{gap:5px}
+ #gameMenu button{padding-inline:8px;font-size:13px}
+ #inviteFriend svg,#joinGame svg{display:none}
+ #chooseLevel{gap:4px}
+}
+@container (max-width:400px){
+ #gameMenu button,#chooseLevel span+span{font-size:12px;padding-inline:6px}
+ #chooseLevel span+span{padding-inline:3px}
+ #difficulty{display:none}
+ #duelPanel:has(#inviteTools:not([hidden])) .seats{display:none}
+}
+@container (max-width:310px){
+ #gameMenu button{padding-inline:5px}
+ #copyCode,#duelPanel #copyInvite{padding-inline:7px;font-size:12px}
+ #inviteCode{font-size:15px}
+ .duelNav{gap:10px}
+}
+@container (max-width:270px){
+ #gameMenu button,#chooseLevel span+span{font-size:11px;padding-inline:3px}
+ #chooseLevel span:last-child{display:none}
+ #codeTools,.inviteLinks,.duelNav{flex-wrap:wrap;gap:4px}
+ #inviteLink{min-width:58px}
+ #inviteCode{font-size:14px}
+}
+@media(min-width:996px) and (max-width:1140px){
+ .shelf{column-gap:12px}
+ .findGame{width:192px}
+ .choices{gap:7px}
+}
+@media(max-width:620px){
+ #joinLobby{height:32px;padding-inline:8px;font-size:clamp(12px,3.3vw,14px)}
+ #joinForm label{font-size:13px}
+}
+@media(max-width:455px){
+ #openBook img,#random svg,#joinLobby svg{display:none}
+ #openBook,#random{height:32px;padding-inline:8px}
+}
+@media(max-width:374px){
+ .shelf h2 svg{display:none}
+ #joinLobby,#openBook,#random{padding-inline:6px}
+}

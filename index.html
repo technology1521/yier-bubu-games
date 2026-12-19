@@ -9,7 +9,7 @@
   <meta property="og:image" content="https://technology1521.github.io/yier-bubu-games/preview.jpg">
   <title>一二布布游乐园</title>
   <link rel="icon" href="art/yier-jump.webp">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,6 +28,7 @@
       <symbol id="ico-retry" viewBox="0 0 24 24"><path d="M4 10A8.5 8.5 0 1 1 5 17M4 4V10H10" stroke-width="2.5"/></symbol>
       <symbol id="ico-shuffle" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" transform="rotate(-15 12 12)"/><path d="M8 10h.1M12 12h.1M16 14h.1" stroke-width="3"/></symbol>
       <symbol id="ico-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.57.1.78-.25.78-.56v-2.2c-3.2.69-3.87-1.35-3.87-1.35-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.47.12-3.06 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.77.12 3.06.74.81 1.18 1.84 1.18 3.1 0 4.42-2.7 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.2c0 .32.2.67.79.56A11.5 11.5 0 0 0 12 .8Z"/></symbol>
+      <symbol id="ico-ticket" viewBox="0 0 24 24"><path d="M4 5h16a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2Z"/><path d="M15 5v2m0 4v2m0 4v2M6 12h5m-2-2 2 2-2 2"/></symbol>
     </defs>
   </svg>
   <div class="wrap" id="lobby">
@@ -63,7 +64,11 @@
             </select>
             <span id="amount" aria-live="polite"></span>
           </div>
-          <div class="choices"><button id="openBook"><img src="art/roles/carrot.webp" alt="">角色图鉴</button><button id="random"><svg><use href="#ico-shuffle"/></svg>随机玩</button></div>
+          <div class="choices">
+            <button id="joinLobby" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#ico-ticket"/></svg>输入邀请码</button>
+            <button id="openBook"><img src="art/roles/carrot.webp" alt="">角色图鉴</button>
+            <button id="random"><svg><use href="#ico-shuffle"/></svg>随机玩</button>
+          </div>
         </div>
         <div id="cards"></div>
         <button id="resetSearch" hidden>查看全部游戏</button>
@@ -85,6 +90,7 @@
       <div id="gameMenu">
         <button id="chooseLevel"><span id="levelLabel"></span><span id="difficulty"></span><span>选关 ›</span></button>
         <button id="inviteFriend"><svg><use href="#ico-players"/></svg>邀请好友</button>
+        <button id="joinGame" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#ico-ticket"/></svg>输入邀请码</button>
       </div>
       <div id="raceBar" hidden><span id="raceLabel"></span><span id="rivalStatus"></span><button id="forfeit">认输</button></div>
       <div id="hud"><b></b><b></b><b></b></div>
@@ -95,15 +101,25 @@
             <div class="seats" aria-hidden="true"><img src="art/roles/chess-a.webp" alt=""><b>VS</b><img src="art/roles/chess-b.webp" alt=""></div>
             <h2 id="duelTitle">好友对战</h2>
             <p id="duelMessage" role="status"></p>
+            <small id="netStatus" role="status"></small>
             <div id="inviteTools" hidden>
-              <input id="inviteLink" aria-label="邀请链接" readonly>
-              <button class="primary" id="copyInvite" disabled>复制邀请链接</button>
+              <div id="codeTools" hidden>
+                <output id="inviteCode" aria-label="房间邀请码"></output>
+                <button id="copyCode" type="button">复制邀请码</button>
+              </div>
+              <div class="inviteLinks">
+                <input id="inviteLink" aria-label="邀请链接" readonly>
+                <button class="primary" id="copyInvite" disabled>复制邀请链接</button>
+              </div>
               <button id="shareInvite" hidden>分享给好友</button>
               <small id="copyNotice" role="status">首局你执黑先手，请保持房间打开</small>
             </div>
             <button id="retryDuel" class="primary" hidden>重新连接</button>
             <button id="readyRace" class="primary" hidden>准备好了</button>
-            <button id="cancelDuel">返回人机对战</button>
+            <div class="duelNav">
+              <button id="joinOther" aria-haspopup="dialog" hidden>输入邀请码</button>
+              <button id="cancelDuel">返回人机对战</button>
+            </div>
           </div>
         </div>
         <div class="veil" hidden>
@@ -121,6 +137,18 @@
       <p id="hint"></p>
     </div>
   </section>
+  <dialog id="joinDialog" aria-labelledby="joinTitle">
+    <form id="joinForm" class="paper" novalidate>
+      <div class="bookHead">
+        <h2 id="joinTitle"><svg aria-hidden="true"><use href="#ico-ticket"/></svg>输入邀请码</h2>
+        <button id="joinClose" type="button" class="round" aria-label="关闭邀请码窗口">×</button>
+      </div>
+      <label for="roomInput">输入好友发来的邀请码，或粘贴邀请链接。</label>
+      <input type="text" id="roomInput" placeholder="邀请码或邀请链接" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="joinError" autofocus>
+      <p id="joinError" role="alert"></p>
+      <button id="joinSubmit" type="submit" class="primary">加入房间</button>
+    </form>
+  </dialog>
   <dialog id="levels" aria-labelledby="levelName">
     <div class="paper">
       <div class="bookHead">
@@ -162,10 +190,11 @@
   <script src="scenes.js?v=11"></script>
   <script src="roles.js"></script>
   <script src="clears.js?v=1"></script>
-  <script src="relay.js?v=1"></script>
-  <script src="duel.js?v=12"></script>
+  <script src="invite.js?v=1"></script>
+  <script src="relay.js?v=2"></script>
+  <script src="duel.js?v=13"></script>
   <script src="campaign.js?v=11"></script>
-  <script src="park.js?v=12"></script>
+  <script src="park.js?v=13"></script>
   <script src="games/defense.js?v=9"></script>
   <script src="games/puzzle.js?v=9"></script>
   <script src="games/arcade.js?v=9"></script>
