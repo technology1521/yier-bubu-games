@@ -372,7 +372,7 @@
           else{const relative=f.vx-b.vx;f.vx=b.vx-relative*.22;}
         }
         if(f.dead)continue;
-        if(f.grounded&&abs(f.vx)<2&&abs(f.vy)<2){f.vx=0;f.vy=0;}
+        if(f.grounded&&abs(f.vx)<2&&abs(f.vy)<2){f.vx=0;f.vy=0;f.launched=false;}
         if(f.x<-55||f.x>535||f.y>680||f.y<-230)eliminateFoe(f);
       }
     }

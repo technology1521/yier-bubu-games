@@ -342,6 +342,11 @@
     $('#go').disabled=match.waiting;
     $('#go').textContent=match.waiting?'等待好友同意…':match.requested?'接受再来一局':'再来一局';
   }
+  function clearPointers(){
+    pointer=null;
+    for(const id of lovePointers)game?.up?.(0,0,id);
+    lovePointers.clear();
+  }
   function startDuel(id,host,n=level){
     const chess=current.id==='chess';
     const path='#'+current.id+'/'+(chess?'':n+'/')+id;
@@ -356,7 +361,7 @@
     [...document.querySelectorAll('.seats img')].forEach((el,i)=>{el.src='art/roles/'+roles[current.id][i][0]+'.webp'});
     $('#shareInvite').hidden=!navigator.share;
     duelControls(true);
-    cancelAnimationFrame(raf);keys.clear();pointer=null;lovePointers.clear();
+    cancelAnimationFrame(raf);keys.clear();clearPointers();
     mode='waiting';veil.hidden=true;
     duel=window.ParkDuel.create(id,host,renderDuel,challenge);
     game=build(chess?1:n,chess?duel:null);
@@ -392,7 +397,7 @@
   }
   function overlay(kind,title,help,label,image,score){
     mode=kind;
-    keys.clear();pointer=null;lovePointers.clear();
+    keys.clear();clearPointers();
     $('#state').textContent=title;
     $('#how').textContent=help;
     $('#emote').src='art/'+image+'.webp';
