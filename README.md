@@ -1,26 +1,37 @@
 # 一二布布游乐园
 
-**[打开游乐园，免费玩 152 款小游戏](https://technology1521.github.io/yier-bubu-games/)**
+**[打开游乐园，免费玩 153 款小游戏](https://technology1521.github.io/yier-bubu-games/)**
 
 和一二守住野餐篮，带布布穿过云层，或者用一颗小樱桃合出大西瓜。手机和电脑都能玩，无需注册或安装。喜欢这个小游乐园，欢迎点一下仓库右上角的 **Star** ⭐
 
 [![一二布布游乐园大厅](preview.jpg)](https://technology1521.github.io/yier-bubu-games/)
 
-## 152 款游戏，15,454 关
+## 153 款游戏，15,554 关
 
-[上新 107 款](https://technology1521.github.io/yier-bubu-games/?tab=new) · [解谜](https://technology1521.github.io/yier-bubu-games/?tab=mind) · [街机](https://technology1521.github.io/yier-bubu-games/?tab=sports) · [谋略](https://technology1521.github.io/yier-bubu-games/?tab=tactics) · [逐款查看玩法与入口](COLLECTION.md)
+[上新 108 款](https://technology1521.github.io/yier-bubu-games/?tab=new) · [解谜](https://technology1521.github.io/yier-bubu-games/?tab=mind) · [街机](https://technology1521.github.io/yier-bubu-games/?tab=sports) · [谋略](https://technology1521.github.io/yier-bubu-games/?tab=tactics) · [逐款查看玩法与入口](COLLECTION.md)
 
 大厅可以按游戏名、玩法和好友模式组合筛选。点「角色图鉴」可以直接跳到指定游戏。单人通关后，选关页记录本关最佳分数。旧版保留原有成绩，从本次更新起逐关记录。
 
 - **解谜**包含 35 款。可以从[蜂巢数独](https://technology1521.github.io/yier-bubu-games/#misudoku)开始，试试[群岛架桥](https://technology1521.github.io/yier-bubu-games/#mibridge)中如何连通所有岛屿，或在[彩砂分装](https://technology1521.github.io/yier-bubu-games/#misort)里为下一步留出空瓶。
 - **街机**包含 35 款。试试[果岭小球手](https://technology1521.github.io/yier-bubu-games/#spgolf)的绕障推杆、[月面着陆](https://technology1521.github.io/yier-bubu-games/#spdock)的反推降落和[画线蹦床](https://technology1521.github.io/yier-bubu-games/#spshield)的弹跳路线。
-- **谋略**共 36 款，包含 15 款棋盘对弈、20 款回合制策略游戏和 1 款身份卡牌。在[萌将风云录](https://technology1521.github.io/yier-bubu-games/#lords)里观察对手的出牌，找出藏在队伍里的孤狼。在[重力四连](https://technology1521.github.io/yier-bubu-games/#tadrop)里给对手设陷阱，在[温泉小馆](https://technology1521.github.io/yier-bubu-games/#tahotel)里留房接客，或在[风雪营地](https://technology1521.github.io/yier-bubu-games/#tacamp)里分配口粮和柴火。
+- **谋略**共 37 款，包含 15 款棋盘对弈、20 款回合制策略游戏和 2 款卡牌对战。在[星光牌阵](https://technology1521.github.io/yier-bubu-games/#starcards)里组一套牌，派伙伴从四路进攻，或在[萌将风云录](https://technology1521.github.io/yier-bubu-games/#lords)里观察对手的出牌，找出藏在队伍里的孤狼。还可以在[重力四连](https://technology1521.github.io/yier-bubu-games/#tadrop)里给对手设陷阱，在[温泉小馆](https://technology1521.github.io/yier-bubu-games/#tahotel)里留房接客，或在[风雪营地](https://technology1521.github.io/yier-bubu-games/#tacamp)里分配口粮和柴火。
 
-[野餐保卫战](https://technology1521.github.io/yier-bubu-games/#picnic) 和 [果园守卫队](https://technology1521.github.io/yier-bubu-games/#orchard) 各有 12 章，每章 25 关。野餐路线、可建造位置、果道来敌顺序、波次和首领组合随关卡变化。金花位能加快伙伴攻击。萌将风云录、中国象棋、儿童区等 146 款游戏各有 100 关，按游戏改变棋局、地图、目标、订单和操作节奏。[森林五子棋](https://technology1521.github.io/yier-bubu-games/#chess) 有 120 关，[弹弓大作战](https://technology1521.github.io/yier-bubu-games/#sling) 有 10 关，[布布闯情关](https://technology1521.github.io/yier-bubu-games/#love) 有 4 关。
+[野餐保卫战](https://technology1521.github.io/yier-bubu-games/#picnic) 和 [果园守卫队](https://technology1521.github.io/yier-bubu-games/#orchard) 各有 12 章，每章 25 关。野餐路线、可建造位置、果道来敌顺序、波次和首领组合随关卡变化。金花位能加快伙伴攻击。星光牌阵、萌将风云录、中国象棋、儿童区等 147 款游戏各有 100 关，按游戏改变牌组、棋局、地图、目标、订单和操作节奏。[森林五子棋](https://technology1521.github.io/yier-bubu-games/#chess) 和 [云海寻铃记](https://technology1521.github.io/yier-bubu-games/#cloud) 各有 120 关，[弹弓大作战](https://technology1521.github.io/yier-bubu-games/#sling) 有 10 关，[布布闯情关](https://technology1521.github.io/yier-bubu-games/#love) 有 4 关。
 
 点「选关」可查看难度、进度和玩法提示，也能重玩已过的关卡。越往后，塔防的波次和敌人强度会提高，动作游戏会加入新障碍或缩小容错范围，益智游戏会增加解题步骤或减少提示。单人胜利解锁下一关，重新打开时会继续挑战最远已解锁的关卡。进度保存在当前浏览器。原有单人进度继续有效。
 
 新增的 15 款棋类会逐步增加棋盘变化、引入中盘局面并提高电脑的预判能力。同一关连续三局未赢后，下局落子前可以点「陪练」切换到标准棋盘和较弱的对手，也可以点「原难度」切回。默认保持原难度。陪练获胜可以过关，得分减半。好友局使用标准棋盘。
+
+## [星光牌阵](https://technology1521.github.io/yier-bubu-games/#starcards)
+
+第一关用「星光小队」开局，花 2 点能量把朝阳骑士拖到最左边，再花 1 点把芽芽精放到第三路。点「结束回合」，两个伙伴就能打掉对方星核 3 点生命。第二路先留空，等抽到战鼓手时再派它上场，左右相邻的伙伴就能各加 1 点攻击。
+
+- **出牌**时可以直接拖牌，也可以点手牌查看技能，再点发光的目标。伙伴放在下方空位，法术按牌面说明选择目标。回合结束时，己方伙伴从左到右依次攻击同列敌人，前面空着就直击星核。先打掉对方星核的 18 点生命即可获胜。
+- **起手**有 5 张牌和 3 点基础能量。每轮基础能量增加 1 点，最高 8 点，后手前 3 轮每轮多 1 点。第二轮起，回合开始时最多补 2 张牌，手牌满 7 张时先弃掉最左一张再补。牌库用尽后重洗弃牌。第 11 轮末双方星核各扣 1 点生命，此后每轮多扣 1 点。
+- **组牌**可选「星光小队」「晨曦突击」「森海守望」「暮潮法阵」四套预设，也可以从晨曦、森语、潮汐、暮星四系的 24 种伙伴和 12 种法术中选 16 张，至少带 8 张伙伴，同名牌最多 2 张。单人局首次行动前可以换牌组，之后只能查看。
+- **单人闯关**从晨曦平原出发，经过森语庭院、潮汐港口、暮星高塔，最后挑战四象王座。共 5 章，每章 20 关，每 5 关挑战一位首领。
+- **好友对决**用邀请码或链接邀请一人，双方各自组牌，依次确认出战。两端浏览器用相同的牌组记录和洗牌种子还原牌局，技术上可以推知对方手牌和牌序。请只与可信好友对局。好友局胜利不解锁单人关卡。
+- **键盘操作**用 `1`–`7` 选手牌，`A`、`S`、`D`、`F` 从左到右选路，`X` 取消，`Enter` 结束回合，`H` 查看玩法，`B` 组牌或查看牌组。
 
 ## [萌将风云录](https://technology1521.github.io/yier-bubu-games/#lords)
 
@@ -73,7 +84,7 @@
 
 选「对弈」可以和好友轮流落子或出牌。选「竞速」或「比拼」时双方挑战同一关，各自操作自己的画面。双方点准备，倒计时 3 秒后开局，顶部可看对方进度。
 
-- **对弈**有 18 款，包括五子棋、中国象棋等 17 款棋类和卡牌游戏《萌将风云录》。房主首局先手，再来一局时交换先后手。
+- **对弈**有 19 款，包括五子棋、中国象棋等 17 款棋类和《星光牌阵》《萌将风云录》2 款卡牌游戏。房主首局先手，再来一局时交换先后手。
 - **竞速**覆盖解谜、拼图、推箱子和儿童区等 60 款游戏，先过关的一方获胜，以房主收到的结果为准。双方都失败时比较分数。
 - **比拼**覆盖塔防、体育和经营等 74 款游戏，优先比较是否过关，再比较分数。都过关且同分时，用时更短的一方获胜。
 
@@ -91,9 +102,9 @@
 
 在 HTTPS 站点上，新房间可以通过 [MetaPage Router](https://router.metapage.io/) 和 [itty-sockets](https://ittysockets.com/) 两个公共 WebSocket 服务查询邀请码并中继对局。两端需要能访问共同的服务。邀请码由房主的页面临时响应，查询时只传输加密的邀请信息。同一浏览器的两个标签页还可以通过 BroadcastChannel 联机。浏览器用邀请链接里的随机密钥通过 Web Crypto 的 AES-GCM 加密中继消息。中继服务能看到连接 IP、频道标识、消息大小和时间。邀请码和链接都请只发给要邀请的好友。自建时可在 `relay.js` 里替换兼容的中继地址。
 
-## 336 套角色装扮
+## 图鉴共 372 项，含 336 套角色装扮和 36 张卡面
 
-点大厅里的「角色图鉴」可以翻看全部角色，查看招式和触发条件，也可以直接进入对应游戏。对局中点顶部的角色头像即可暂停查看本局技能。
+点大厅里的「角色图鉴」可以翻看全部角色和卡面，查看招式和触发条件，也可以直接进入对应游戏。对局中点顶部的角色头像即可暂停查看本局技能。
 
 [![角色图鉴](roles.jpg)](https://technology1521.github.io/yier-bubu-games/#picnic)
 
@@ -151,7 +162,7 @@
 
 ## 已过关和过关人数
 
-封面会显示单人已过的关数，完成全部关卡显示「全通关」。只在好友对战中获胜或只有旧版胜绩时显示「已首胜」。点大厅的「已过关 X/152」可以只看已经赢过的游戏。失败、平局和只完成部分关卡都不计入。旧版只保存最高分，个人进度和共享人数从这次更新开始统计。
+封面会显示单人已过的关数，完成全部关卡显示「全通关」。只在好友对战中获胜或只有旧版胜绩时显示「已首胜」。点大厅的「已过关 X/153」可以只看已经赢过的游戏。失败、平局和只完成部分关卡都不计入。旧版只保存最高分，个人进度和共享人数从这次更新开始统计。
 
 正式站通过 [Abacus](https://abacus.jasoncameron.dev/) 读取每款游戏的共享计数。同一浏览器首次过关时加一，重复过关不累加。游戏仅发送计数器名称和游戏编号，成绩、收藏及个人进度留在本机。浏览器会直接连接计数服务，服务可见请求 IP。换设备、换浏览器、清除数据后重新过关都可能再次计入。公开计数器可能被手动加数或因长期无活动而过期，人数仅供参考。
 
@@ -169,6 +180,7 @@
 - `clears.js` 管理通关记录、跨标签页同步和过关人数。自建站启用共享统计时，请将 `published` 改为自己的域名和路径，同时设置独立的 `namespace`。
 - `roles.js` 列出首批游戏的角色、造型和技能说明。角色图存放在 `art/roles/`。
 - `games/defense.js`、`games/arcade.js`、`games/puzzle.js` 分别实现首批的策略、动作和益智玩法。第二批游戏和角色说明见 `games/motion.js`、`games/brain.js` 和 `games/field.js`，中国象棋和儿童游戏见 `games/xiangqi.js`、`games/kids-play.js`、`games/kids-learn.js`。解谜、街机与谋略见 `games/mind.js`、`games/sports.js` 和 `games/tactics.js`。弹弓与横版救援玩法见 `games/sling.js` 和 `games/love.js`。
+- `games/starcards.js` 管理《星光牌阵》的牌桌和输入，`games/starcards-deck.js` 负责组牌，`games/starcards-art.js` 绘制卡牌和桌布，`games/starcards-engine.js` 处理牌组校验、关卡、出牌结算、电脑决策和联机回放。运行 `node tests/starcards.cjs` 验证卡牌效果和百关试打，运行 `node tests/starcards-sync.cjs` 验证好友局丢包恢复、操作去重和再战换先。
 - `games/lords.js` 管理《萌将风云录》的牌桌和输入，`games/lords-pick.js` 负责选将和教学，`games/lords-heroes.js` 定义武将与技能，`games/lords-battle.js` 处理牌局规则、电脑决策和联机回放校验。用 Node.js 运行 `node tests/lords.cjs` 可验证 100 关、武将技能和双人回放。
 - `games/cloud.js` 管理《云海寻铃记》的战斗与输入，`games/cloud-trail.js` 配置六章路线与敌人，`games/cloud-camp.js` 管理角色、锻造和养成存档，`games/cloud-art.js` 绘制场景及动作。
 - `covers.js` 和 `scenes.js` 绘制游戏封面和推荐场景。

@@ -8,6 +8,7 @@
     'maze','echo','odd','paint','dots','shadow','count','math','clock','sort','pattern','balance']);
   const stages=['入门','进阶','挑战','高手','专家'];
   function band(id,n){
+    if(id==='starcards')return window.StarEngine.stage(n).title;
     if(id==='lords')return window.LordBattle.stage(n).title;
     if(id==='cloud')return window.CloudTrail.stage(n).region;
     if(id==='chess')return window.ParkGomoku.settings(n).title;
@@ -38,6 +39,10 @@
     sling:'先瞄准承重位置，再利用机关连锁击破。',love:'留意地面机关，按住方向键时也能起跳。'
   };
   function brief(id,start,end){
+    if(id==='starcards'){
+      const s=window.StarEngine.stage(start);
+      return [s.title,s.desc+'。每五关迎战首领，开战前可调整牌组。'];
+    }
     if(id==='lords'){
       const s=window.LordBattle.stage(start);
       return [s.title,'身份与战局规则逐关变化。前五关明身份，之后用侦察查验。'];
@@ -138,6 +143,12 @@
           label.textContent=best+' 分';
           el.setAttribute('aria-label',el.getAttribute('aria-label')+'，本关最高 '+best+' 分');
           el.classList.add('withBest');el.append(label);
+        }
+        if(game.id==='starcards'){
+          const s=window.StarEngine.stage(n);
+          el.title=(s.boss?'首领 · ':'')+s.name+' · '+s.desc;
+          el.setAttribute('aria-label',el.getAttribute('aria-label')+'，'+el.title);
+          if(s.boss)el.querySelector('b').textContent+=' ★';
         }
         if(game.id==='cloud'){
           const s=window.CloudTrail.stage(n);

@@ -44,8 +44,10 @@
   function create(room, host, onChange, challenge=null, boardId='chess', v2=false) {
     const xiangqi=!challenge && boardId==='xiangqi';
     const tactics=!challenge && window.ParkTactics?.isBoard(boardId);
-    const cards=!challenge && boardId==='lords';
-    const outcome=(moves,number=round)=>cards ? (window.LordBattle.replay(moves,room,number)?.result??-1) :
+    const star=!challenge && boardId==='starcards';
+    const cards=star?window.StarEngine:!challenge&&boardId==='lords'?window.LordBattle:null;
+    const sameMove=(a,b)=>a===b||(star&&Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((n,i)=>n===b[i]));
+    const outcome=(moves,number=round)=>cards ? (cards.replay(moves,room,number)?.result??-1) :
       tactics ? Array.isArray(moves)?window.ParkTactics.outcome(boardId,moves):-1 :
       xiangqi ? window.ParkXiangqi.outcome(moves) : gomokuOutcome(moves);
     const key = 'yibu.duel.' + (xiangqi||tactics||cards?boardId+'.':'') + (host ? 'host.' : 'guest.') + room;
@@ -58,6 +60,7 @@
     let result = outcome(moves), ready = [false, false];
     let peer, channel, deadline, heartbeat, lastSeen, closed = false, stopped = false;
     let connected = false, listening = false, pending = false, message = '';
+    let unconfirmed=null, retryAt=0;
     let tick, slow = false, generation = 0, started, directAgain;
     let peerTries, absent, activeAddress, joinSent, lastStatus = '';
     const relayCapable = v2 && typeof window.openParkRelay === 'function';
@@ -146,7 +149,7 @@
       onChange(game);
     }
     function nextColor() {
-      return cards ? window.LordBattle.replay(moves,room,round)?.turn : moves.length % 2 + 1;
+      return cards ? cards.replay(moves,room,round)?.turn : moves.length % 2 + 1;
     }
     function accept(pos, color) {
       if (!connected || result || color !== nextColor()) return;
@@ -158,10 +161,14 @@
     }
     function play(pos) {
       if (challenge || !connected || result || pending || game.color !== nextColor() ||
-        !Number.isInteger(pos) || pos < 0) return;
+        (!(star&&moves.length<2) && (!Number.isInteger(pos)||pos<0))) return;
       if (xiangqi||tactics||cards ? outcome([...moves,pos]) < 0 : pos >= 121 || moves.includes(pos)) return;
       if (host) accept(pos, game.color);
-      else pending = send({ kind:'move', pos, round, step:moves.length });
+      else {
+        const request={kind:'move',pos,round,step:moves.length};
+        pending=send(request);
+        if(star&&pending){unconfirmed=request;retryAt=Date.now()+2400}
+      }
     }
     function vote(index) {
       if ((!result && (!challenge || running)) || !connected) return;
@@ -183,7 +190,12 @@
     function receive(data) {
       if (!data || typeof data !== 'object') return;
       lastSeen = Date.now();
-      if (data.kind === 'ping') { send({kind:'pong'}); return; }
+      if (data.kind === 'ping') {
+        send({kind:'pong'});
+        // A lost host update can leave a guest waiting even when the connection is healthy.
+        if (star && host && (data.round!==round || data.step!==moves.length)) snapshot();
+        return;
+      }
       if (data.kind === 'bye') { stop(host ? '好友已退出，请重新发起邀请。' : '房主已离开，房间已关闭。'); return; }
       if (challenge && data.kind==='progress' && data.round===round && running && !result &&
           typeof data.label==='string' && data.label.length<=32) {
@@ -192,6 +204,10 @@
         return;
       }
       if (host) {
+        if (star && data.kind==='move' && (data.round!==round || data.step!==moves.length)) {
+          snapshot();
+          return;
+        }
         if (data.round !== round) return;
         if (data.kind === 'again') vote(1);
         if (challenge && data.kind==='finish') record(1,data.row);
@@ -203,7 +219,7 @@
         !Array.isArray(data.ready) || data.ready.length !== 2 ||
         !data.ready.every(v => typeof v === 'boolean')) return;
       const chessResult = outcome(data.moves,data.round);
-      if (chessResult < 0 || (data.round === round && moves.some((v,i) => data.moves[i] !== v))) return;
+      if (chessResult < 0 || (data.round === round && moves.some((v,i) => !sameMove(v,data.moves[i])))) return;
       if(challenge){
         if(typeof data.running!=='boolean'||!Array.isArray(data.reports)||data.reports.length!==2||
           !data.reports.every(row=>row===null||validReport(row)))return;
@@ -215,6 +231,7 @@
       moves = data.moves;
       result = challenge ? verdict(reports) : chessResult;
       pending = false;
+      unconfirmed=null;
       connected = true;
       clearTimeout(deadline);
       show('');
@@ -239,7 +256,7 @@
       }
       clearInterval(heartbeat);
       heartbeat = setInterval(() => {
-        if (Date.now() - lastSeen > 16000 || !send({kind:'ping'})) lost();
+        if (Date.now() - lastSeen > 16000 || !send(star ? {kind:'ping',round,step:moves.length} : {kind:'ping'})) lost();
       }, 4500);
     }
     // The guest selects one working route. A late WebRTC open must never
@@ -276,6 +293,7 @@
       channel = null;
       connected = false;
       pending = false;
+      unconfirmed=null;
       clearInterval(heartbeat);
       old?.close();
     }
@@ -444,6 +462,11 @@
     function check() {
       if (closed || stopped) return;
       const now = Date.now();
+      // Repeat only the original round/step. The host acknowledges duplicates without replaying the move.
+      if (pending && unconfirmed && now>=retryAt) {
+        retryAt=now+2400;
+        if (!send(unconfirmed)){lost();return}
+      }
       if (!connected && !game.available && !slow && now-started >= 4500) waiting();
       for (const s of routes) {
         if (!s.link && now >= s.due && (host || !channel)) openRelay(s);

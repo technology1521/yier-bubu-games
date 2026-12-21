@@ -9,6 +9,53 @@ window.parkScene=(id,phone)=>{
   const medal=(x,y,symbol,tone)=>'<g transform="translate('+x+' '+y+')"><circle cy="7" r="41" fill="#ad5f32"/><circle r="41" fill="#ffe2a4" stroke="#934c2f" stroke-width="3"/><circle r="33" fill="#fff0c7" stroke="'+tone+'" stroke-width="2"/><text y="16" text-anchor="middle" font-size="46" font-weight="900" fill="'+tone+'" stroke="none">'+symbol+'</text></g>';
   const view=phone?'50 0 680 320':'0 0 1160 320';
   const shift=phone?'translate(-73 48) scale(.73 .735)':'';
+  if(id==='starcards'){
+    const {cards}=window.StarEngine,{file,colors}=window.StarArt;
+    const card=(index,x,y,angle,scale=1)=>{
+      const {name,skill,cost,atk,hp}=cards[index];
+      return `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">
+        <g class="float ${angle?'later':''}" text-anchor="middle" stroke-width="1.5" font-weight="900">
+          <rect x="-51" y="-68" width="102" height="143" rx="10" fill="#041d2ca8"/>
+          <rect x="-50" y="-70" width="100" height="140" rx="9" fill="url(#foil)" stroke="#372334"/>
+          <rect x="-47" y="-67" width="94" height="134" rx="7" fill="${colors[Math.floor(index/9)]}" stroke="#763b25"/>
+          <image href="art/roles/${file(index)}.webp" x="-44" y="-64" width="88" height="88"/>
+          <path d="M-46 13Q0 25 46 13V39L0 44L-46 39Z" fill="#fff0ba" stroke="#9f5f28"/>
+          <text x="${8*Math.sign(x)}" y="36" font-size="17" fill="#182437">${name}</text>
+          <text y="55" font-size="12" fill="#fff3c6">${skill}</text>
+          <g stroke="#ffecab" stroke-width="2">
+            <path d="M-50-54L-44-66L-34-70L-24-66L-18-54L-34-37Z" fill="#1c63b9"/>
+            <path d="M-49-55L-44-65L-34-69L-24-65L-19-55L-34-60Z" fill="#74eeff" stroke="none"/>
+            <path d="M-33 35L-28 39L-21 39V46L-17 51L-22 56V63H-28L-33 67L-38 63H-45V56L-49 51L-45 46V39H-38Z" fill="#ffac29"/>
+            <path d="M33 66Q10 50 19 40Q26 34 33 41Q40 34 47 40Q56 50 33 66Z" fill="#e43052"/>
+          </g>
+          <g fill="white" font-family="Georgia,serif" stroke="#242239" stroke-width="3" paint-order="stroke" font-size="21">
+            <text x="-34" y="-47">${cost}</text><text x="-33" y="58">${atk}</text><text x="33" y="57">${hp}</text>
+          </g>
+        </g>
+      </g>`;
+    };
+    return `<svg xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="starSky"><stop offset=".28" stop-color="#fff5cd"/><stop offset=".6" stop-color="#0d847c"/><stop offset="1" stop-color="#083050"/></linearGradient>
+        <radialGradient id="aurora" cx=".72" cy=".43" r=".52"><stop stop-color="#d3fff0"/><stop offset=".33" stop-color="#4bf3c592"/><stop offset=".76" stop-color="#10768500"/></radialGradient>
+        <linearGradient id="foil" x2=".35" y2="1"><stop stop-color="#fff4c5"/><stop offset=".44" stop-color="#e99a38"/><stop offset=".68" stop-color="#fffbcd"/><stop offset="1" stop-color="#e8a54f"/></linearGradient>
+        <radialGradient id="starShadow"><stop stop-color="#021d38c9"/><stop offset="1" stop-color="#021d3800"/></radialGradient>
+        ${wrap('glint','<path d="M0 -10Q1 -1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10" fill="#fff6ae" stroke="#fffde3" stroke-width=".75"/>')}
+      </defs>
+      <rect width="100%" height="100%" fill="url(#starSky)"/>
+      <rect width="100%" height="100%" fill="url(#aurora)"/>
+      ${repeat(40,i=>`<circle cx="${42+i*37%58}%" cy="${i*71%100}%" r="${i%3+.65}" fill="#ffefb4" opacity=".65"/>`)}
+      <svg x="${phone?41:44}%" y="${phone?0:1}%" width="${phone?59:54}%" height="${phone?100:84}%" style="stroke:none" viewBox="-163 -98 326 198" overflow="visible">
+        <ellipse cy="105" rx="118" ry="10" fill="url(#starShadow)"/>
+        <g fill="none" stroke="#ffeaab87" stroke-width=".75" transform="rotate(-15)">
+          <ellipse rx="174" ry="73"/><ellipse rx="181" ry="78" stroke-dasharray=".5 5" stroke-width="1.4"/>
+        </g>
+        ${card(5,-93,8,-15)+card(21,93,8,15)+card(29,0,-2,0,1.16)}
+        ${use('glint',-150,25,1.2)+use('glint',-130,-71,.7)+use('glint',-61,-70,1.1)+use('glint',55,-43,.6)+use('glint',121,-76,1.4)+use('glint',150,21,.88)+use('glint',58,65,1.1)+use('glint',-63,68,.55)}
+        ${phone?'':use('glint',-187,-30,1.8)+use('glint',-176,-44,.6)+use('glint',-212,28,.7)+use('glint',191,-5,1.6)+use('glint',182,11,.65)}
+      </svg>
+    </svg>`;
+  }
   if(id==='lords')return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" preserveAspectRatio="none">
     <defs>
       <linearGradient id="warSky" x2="0" y2="1"><stop stop-color="#8cafcc"/><stop offset=".66" stop-color="#ffdda1"/><stop offset="1" stop-color="#df785d"/></linearGradient>

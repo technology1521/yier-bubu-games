@@ -1,4 +1,4 @@
-# 新增的 107 款游戏
+# 新增的 108 款游戏
 
 [进入上新区](https://technology1521.github.io/yier-bubu-games/?tab=new) · [好友对弈](https://technology1521.github.io/yier-bubu-games/?mode=对弈) · [同关竞速](https://technology1521.github.io/yier-bubu-games/?mode=竞速) · [同关比拼](https://technology1521.github.io/yier-bubu-games/?mode=比拼)
 
@@ -94,10 +94,15 @@
 
 ## [谋略](https://technology1521.github.io/yier-bubu-games/?tab=tactics)
 
-共 36 款。除了 15 款棋盘对弈和 20 款回合制策略游戏，还可以在《萌将风云录》中用 32 位武将、64 招技能和 16 种手牌挑战 100 关。五人身份局由你和四名电脑武将同桌，前 5 关身份公开，之后可打出「侦察」查明敌友。用邀请码邀请一位好友即可双人对决。双方浏览器都能还原牌局，请只与可信好友对战。
+共 37 款，包含 15 款棋盘对弈、20 款回合制策略游戏和 2 款卡牌对战。两款卡牌游戏都能用邀请码或链接邀请一位好友。双方浏览器都能还原牌局，请只与可信好友对战。
+
+《星光牌阵》有 5 章、100 关。任选一套预设牌组，或从 24 种伙伴和 12 种法术中自组 16 张牌。拖牌上阵，也可以点手牌再点目标。回合结束时，伙伴从左到右依次攻击同列敌人，前方空着就直击星核。先击破对方星核获胜。
+
+《萌将风云录》有 32 位武将、64 招技能和 16 种手牌。单人 100 关由你和四名电脑武将同桌，前 5 关身份公开，之后可打出「侦察」查明敌友。
 
 游戏 | 核心玩法 | 好友模式
 --- | --- | ---
+[星光牌阵](https://technology1521.github.io/yier-bubu-games/#starcards) | 自由组牌、四路进攻、法术连击 | 对弈
 [萌将风云录](https://technology1521.github.io/yier-bubu-games/#lords) | 五人身份推理、武将技能搭配 | 对弈
 [重力四连](https://technology1521.github.io/yier-bubu-games/#tadrop) | 竖落连珠 | 对弈
 [翻面棋](https://technology1521.github.io/yier-bubu-games/#taflip) | 夹子变色 | 对弈
