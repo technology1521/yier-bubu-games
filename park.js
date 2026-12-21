@@ -37,7 +37,7 @@
   }
   const freshGroups=['解谜','街机','谋略'];
   const isFresh=g=>g.id==='cloud'||freshGroups.includes(g.group);
-  const isBoard=id=>id==='chess'||id==='xiangqi'||window.ParkTactics?.isBoard(id);
+  const isBoard=id=>id==='lords'||id==='chess'||id==='xiangqi'||window.ParkTactics?.isBoard(id);
   const formatOf=id=>isBoard(id)?'对弈':campaign.speed(id)?'竞速':'比拼';
   window.addParkGame=(id,title,group,genre,help,hint,autoIntro,skills)=>{
     if(byId.has(id)||skills.length!==2)throw new Error('游戏资料不完整 '+id);
@@ -78,8 +78,10 @@
     const g=byId.get(id);
     $('#bookTitle').textContent=g.title;
     $('#jumpGame').value=id;
+    $('#book').scrollTop=0;
+    $('#roster').scrollTop=0;
     $('#roster').innerHTML=roles[id].map(([file,name,skill,desc])=>
-      '<article><img src="art/roles/'+file+'.webp" alt=""><div><h3>'+name+'</h3><strong>'+skill+'</strong><p>'+desc+'</p></div></article>'
+      '<article><img loading="lazy" src="art/roles/'+file+'.webp" alt=""><div><h3>'+name+'</h3><strong>'+skill+'</strong><p>'+desc+'</p></div></article>'
     ).join('');
     $('#chapter').textContent=(catalog.indexOf(g)+1)+' / '+catalog.length;
     $('#bookPlay').onclick=()=>{$('#book').close();launch(id)};
@@ -136,6 +138,7 @@
     });
   }
   const picks=[
+    ['lords','32 位武将，识破身份，智取天下！'],
     ['cloud','锻造趁手的兵器，闯过六境寻回金铃！'],
     ['xiangqi','执红先行，和布布下一盘！'],
     ['maze','走过弯弯小路，找出藏起来的宝藏！'],
@@ -272,7 +275,7 @@
     $('#cancelDuel').textContent=chess?'返回人机对战':'返回单人闯关';
     for(const id of ['#pause','#retry','#inGameBook'])$(id).hidden=active;
     $('#hint').textContent=active?'好友对战 · 双方同意后可再来一局':current.hint;
-    canvas.setAttribute('aria-label',active&&chess?current.title+'好友对战，轮流走棋':current.title+'。'+current.help);
+    canvas.setAttribute('aria-label',active&&chess?current.title+(current.id==='lords'?'好友对战，轮流出牌':'好友对战，轮流走棋'):current.title+'。'+current.help);
   }
   let roomCode='', stopOffering=null, codeOnline=false, codeWait=0, codeSlow=false;
   function stopCode(){
@@ -383,7 +386,7 @@
       if(mode!=='waiting'){
         cancelAnimationFrame(raf);mode='waiting';pointer=null;touchPointers.clear();veil.hidden=true;
       }
-      $('#duelTitle').textContent=match.stopped?'连接已结束':match.available?(match.challenge?'邀请好友挑战第 '+match.challenge.level+' 关':'邀请好友下棋'):match.host?'双人房间':'好友对战';
+      $('#duelTitle').textContent=match.stopped?'连接已结束':match.available?(match.challenge?'邀请好友挑战第 '+match.challenge.level+' 关':current.id==='lords'?'邀请好友出牌':'邀请好友下棋'):match.host?'双人房间':'好友对战';
       $('#duelMessage').textContent=match.message;
       $('#retryDuel').hidden=!(match.stopped||match.slow||(codeSlow&&!codeOnline));
       $('#inviteTools').hidden=!match.available;
@@ -405,7 +408,9 @@
         const won=match.result===match.color,drawn=match.result===3;
         const xiangqi=current.id==='xiangqi';
         const color=xiangqi?(match.result===1?'红方':'黑方'):(match.result===1?'黑棋':'白棋');
-        const detail=window.ParkTactics?.isBoard(current.id)?
+        const detail=current.id==='lords'?
+          ((match.result===1?'先手':'后手')+'获胜 · '+window.LordBattle.replay(match.moves,match.room,match.round).board.round+' 轮'):
+          window.ParkTactics?.isBoard(current.id)?
           (match.result===1?'先手一二':'后手布布')+'获胜，共 '+match.moves.length+' 手。':
           xiangqi?color+'获胜，双方共走了 '+match.moves.length+' 手。':
           color+'连成五子，双方共下了 '+match.moves.length+' 手。';
@@ -447,7 +452,7 @@
     roomCode=host&&v2&&window.ParkInvite&&window.parkRoutes ? ParkInvite.issue(id) : '';
     $('#codeTools').hidden=!roomCode;
     $('#inviteCode').textContent=roomCode?ParkInvite.format(roomCode):'';
-    $('#copyNotice').textContent=window.ParkTactics?.isBoard(current.id)?'首局你是一二，先手。请保持房间打开':chess?'首局你执'+(current.id==='xiangqi'?'红':'黑')+'先手，请保持房间打开':(challenge.speed?'同关竞速':'同关比分')+' · 请保持房间打开';
+    $('#copyNotice').textContent=current.id==='lords'?'双人对决 · 房主先选将，双方轮流出牌':window.ParkTactics?.isBoard(current.id)?'首局你是一二，先手。请保持房间打开':chess?'首局你执'+(current.id==='xiangqi'?'红':'黑')+'先手，请保持房间打开':(challenge.speed?'同关竞速':'同关比分')+' · 请保持房间打开';
     [...document.querySelectorAll('.seats img')].forEach((el,i)=>{el.src='art/roles/'+roles[current.id][i][0]+'.webp'});
     $('#shareInvite').hidden=!navigator.share;
     duelControls(true);
@@ -674,7 +679,7 @@
     duelControls(false);
     $('#lobby').hidden=true;$('#room').hidden=false;
     document.body.classList.add('playing');
-    for(const [file] of roles[id]){getPic('roles/'+file);getPic('roles/'+file+'-blink')}
+    for(const [file] of (id==='lords'?roles[id].slice(0,2):roles[id])){getPic('roles/'+file);getPic('roles/'+file+'-blink')}
     if(invite){startDuel(invite[3],history.state?.hostRoom===invite[3],Number(invite[2])||1);return}
     fresh(current.autoIntro??['meadow','dash','pair','snake'].includes(id));
   }
@@ -768,7 +773,7 @@
       dot.setAttribute('aria-label','推荐 '+byId.get(id).title);
       dot.onclick=()=>feature(i);$('#dots').append(dot);
     });
-    feature(filter==='儿童'?2:filter==='策略'?1:0);
+    feature(filter==='儿童'?3:filter==='策略'?2:filter==='动作'?1:0);
     phone.addEventListener('change',()=>feature(slide));
     $('#next').onclick=()=>feature(slide+1);$('#prev').onclick=()=>feature(slide-1);
     $('#start').onclick=()=>launch(picks[slide][0]);
@@ -777,17 +782,17 @@
       const dx=e.changedTouches[0].clientX-startX;
       if(Math.abs(dx)>45)feature(slide-Math.sign(dx));
     };
-    ordered.push(byId.get('cloud'));
+    ordered.push(byId.get('lords'),byId.get('cloud'));
     const byGroup=freshGroups.map(name=>catalog.filter(g=>g.group===name));
     const featured=['xiangqi','picnic','chess','maze','meadow','blend'].map(id=>byId.get(id));
     // Mix the three new collections in the main shelf so the first screen has variety.
     for(let i=0;i<Math.max(...byGroup.map(row=>row.length));i++){
-      for(const row of byGroup)if(row[i])ordered.push(row[i]);
+      for(const row of byGroup)if(row[i]&&row[i].id!=='lords')ordered.push(row[i]);
       if(featured[i])ordered.push(featured[i]);
     }
     ordered.push(...catalog.filter(g=>!ordered.includes(g)));
     for(const game of catalog){
-      game.keywords=[game.id,game.title,game.genre,game.group,game.hint,formatOf(game.id)].join(' ').toLowerCase();
+      game.keywords=[game.id,game.title,game.genre,game.group,game.hint,formatOf(game.id),game.id==='lords'?'三国 武将 身份 卡牌 '+window.LordHeroes.map(h=>h.name+' '+h.skill+' '+h.passive).join(' '):''].join(' ').toLowerCase();
       $('#jumpGame').add(new Option(game.title+' · '+game.genre,game.id));
     }
     $('#jumpGame').onchange=e=>showRoles(e.target.value);
@@ -808,9 +813,10 @@
       btn.setAttribute('aria-pressed',filter===f);
       btn.onclick=()=>{
         filter=f;
-        if(f==='儿童')feature(2);
-        if(f==='策略')feature(1);
-        if(f==='上新'||f==='动作')feature(0);
+        if(f==='儿童')feature(3);
+        if(f==='策略')feature(2);
+        if(f==='动作')feature(1);
+        if(f==='上新'||f==='谋略')feature(0);
         applySearch();
       };
       $('#filters').append(btn);

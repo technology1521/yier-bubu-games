@@ -9,6 +9,27 @@ window.parkScene=(id,phone)=>{
   const medal=(x,y,symbol,tone)=>'<g transform="translate('+x+' '+y+')"><circle cy="7" r="41" fill="#ad5f32"/><circle r="41" fill="#ffe2a4" stroke="#934c2f" stroke-width="3"/><circle r="33" fill="#fff0c7" stroke="'+tone+'" stroke-width="2"/><text y="16" text-anchor="middle" font-size="46" font-weight="900" fill="'+tone+'" stroke="none">'+symbol+'</text></g>';
   const view=phone?'50 0 680 320':'0 0 1160 320';
   const shift=phone?'translate(-73 48) scale(.73 .735)':'';
+  if(id==='lords')return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="warSky" x2="0" y2="1"><stop stop-color="#8cafcc"/><stop offset=".66" stop-color="#ffdda1"/><stop offset="1" stop-color="#df785d"/></linearGradient>
+      <linearGradient id="bannerRed" x2=".8" y2="1"><stop stop-color="#e6553f"/><stop offset="1" stop-color="#972d30"/></linearGradient>
+    </defs>
+    <rect width="1160" height="320" fill="url(#warSky)"/>
+    <circle cx="${phone?515:811}" cy="148" r="136" fill="#fff3bd" stroke="#fff3bd80" stroke-width="11"/>
+    <path d="M10 110H456Q500 110 491 88Q484 77 466 82H452M906 150H1160M1035 139H1123Q1133 125 1112 125H1065" fill="none" stroke="#fff7e68a" stroke-width="8" stroke-linecap="round"/>
+    <path d="M0 271L231 116L331 146L414 100L444 109L475 87L523 151L559 128L690 237L885 150L958 182L1106 83L1160 124V320H0Z" fill="#618299" opacity=".69"/>
+    <path d="M0 279L230 130L262 186L419 154L519 228L611 204L850 250L973 185L1054 224L1160 135V320H0Z" fill="#45607b"/>
+    <g transform="${shift}">
+      ${[0,1].map(i=>`<g transform="translate(${i?1070:562} 29) rotate(${i?14:-14})">
+        <path d="M0 9H${i?-100:100}V144L${i?-50:50} 127L0 144Z" fill="url(#bannerRed)" stroke="#ffe38e" stroke-width="4"/>
+        <path d="M0 0V237" stroke="#713933" stroke-width="8"/><circle r="9" fill="#ffcd65" stroke="#93432a" stroke-width="3"/>
+        <text x="${i?-50:50}" y="92" font-size="53" fill="#ffe1a1" text-anchor="middle" font-weight="900">${i?'蜀':'魏'}</text>
+      </g>`).join('')}
+      <ellipse cx="820" cy="285" rx="308" ry="32" fill="#263851"/>
+      ${pic('roles/lords-00',564,17,254,261,-8)+pic('roles/lords-09',805,24,252,261,7,'later')}
+      ${repeat(13,i=>'<path fill="#ffde87" stroke="#fffaef" stroke-width="1.5" transform="translate('+(523+48*i)+' '+(17+i*137%249)+') scale('+(i%2?.5:.76)+')" d="M0-15Q1-3 13 0Q1 2 0 15Q-2 2-13 0Q-2-2 0-15"/>')}
+    </g>
+  </svg>`;
   if(id==='cloud')return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" preserveAspectRatio="none">
     <defs>
       <linearGradient id="jade" x2="0" y2="1"><stop stop-color="#78c9c2"/><stop offset=".65" stop-color="#fff5ca"/><stop offset="1" stop-color="#ffda96"/></linearGradient>

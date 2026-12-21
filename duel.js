@@ -44,9 +44,11 @@
   function create(room, host, onChange, challenge=null, boardId='chess', v2=false) {
     const xiangqi=!challenge && boardId==='xiangqi';
     const tactics=!challenge && window.ParkTactics?.isBoard(boardId);
-    const outcome=tactics ? moves=>Array.isArray(moves)?window.ParkTactics.outcome(boardId,moves):-1 :
-      xiangqi ? window.ParkXiangqi.outcome : gomokuOutcome;
-    const key = 'yibu.duel.' + (xiangqi||tactics?boardId+'.':'') + (host ? 'host.' : 'guest.') + room;
+    const cards=!challenge && boardId==='lords';
+    const outcome=(moves,number=round)=>cards ? (window.LordBattle.replay(moves,room,number)?.result??-1) :
+      tactics ? Array.isArray(moves)?window.ParkTactics.outcome(boardId,moves):-1 :
+      xiangqi ? window.ParkXiangqi.outcome(moves) : gomokuOutcome(moves);
+    const key = 'yibu.duel.' + (xiangqi||tactics||cards?boardId+'.':'') + (host ? 'host.' : 'guest.') + room;
     let saved;
     try { saved = JSON.parse(sessionStorage.getItem(key)); } catch {}
     const seat = validToken(saved?.seat) ? saved.seat : token();
@@ -125,6 +127,7 @@
       get message() { return message; },
       get status() {
         if (!connected) return '等待好友连接';
+        if (cards) return pending?'出牌同步中…':nextColor()===game.color?'轮到你':'等待好友';
         if (pending) return '落子同步中…';
         return moves.length % 2 + 1 === game.color ? '轮到你落子' : '等待好友落子';
       }
@@ -142,8 +145,11 @@
       send({ kind:'state', moves, round, ready, running, reports });
       onChange(game);
     }
+    function nextColor() {
+      return cards ? window.LordBattle.replay(moves,room,round)?.turn : moves.length % 2 + 1;
+    }
     function accept(pos, color) {
-      if (!connected || result || color !== moves.length % 2 + 1) return;
+      if (!connected || result || color !== nextColor()) return;
       const next = [...moves, pos], verdict = outcome(next);
       if (verdict < 0) return;
       moves = next;
@@ -151,9 +157,9 @@
       snapshot();
     }
     function play(pos) {
-      if (challenge || !connected || result || pending || game.color !== moves.length % 2 + 1 ||
+      if (challenge || !connected || result || pending || game.color !== nextColor() ||
         !Number.isInteger(pos) || pos < 0) return;
-      if (xiangqi||tactics ? outcome([...moves,pos]) < 0 : pos >= 121 || moves.includes(pos)) return;
+      if (xiangqi||tactics||cards ? outcome([...moves,pos]) < 0 : pos >= 121 || moves.includes(pos)) return;
       if (host) accept(pos, game.color);
       else pending = send({ kind:'move', pos, round, step:moves.length });
     }
@@ -196,7 +202,7 @@
       if (data.kind !== 'state' || !Number.isSafeInteger(data.round) || data.round < round ||
         !Array.isArray(data.ready) || data.ready.length !== 2 ||
         !data.ready.every(v => typeof v === 'boolean')) return;
-      const chessResult = outcome(data.moves);
+      const chessResult = outcome(data.moves,data.round);
       if (chessResult < 0 || (data.round === round && moves.some((v,i) => data.moves[i] !== v))) return;
       if(challenge){
         if(typeof data.running!=='boolean'||!Array.isArray(data.reports)||data.reports.length!==2||

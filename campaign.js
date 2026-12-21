@@ -8,6 +8,7 @@
     'maze','echo','odd','paint','dots','shadow','count','math','clock','sort','pattern','balance']);
   const stages=['入门','进阶','挑战','高手','专家'];
   function band(id,n){
+    if(id==='lords')return window.LordBattle.stage(n).title;
     if(id==='cloud')return window.CloudTrail.stage(n).region;
     if(id==='chess')return window.ParkGomoku.settings(n).title;
     const max=limit(id);
@@ -37,6 +38,10 @@
     sling:'先瞄准承重位置，再利用机关连锁击破。',love:'留意地面机关，按住方向键时也能起跳。'
   };
   function brief(id,start,end){
+    if(id==='lords'){
+      const s=window.LordBattle.stage(start);
+      return [s.title,'身份与战局规则逐关变化。前五关明身份，之后用侦察查验。'];
+    }
     if(id==='cloud'){
       const s=window.CloudTrail.stage(end);
       return [s.region,'每五关迎战首领，章末挑战'+s.boss+'。本章掉落'+s.material+'。'];

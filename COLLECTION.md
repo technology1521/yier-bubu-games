@@ -1,4 +1,4 @@
-# 新增的 106 款游戏
+# 新增的 107 款游戏
 
 [进入上新区](https://technology1521.github.io/yier-bubu-games/?tab=new) · [好友对弈](https://technology1521.github.io/yier-bubu-games/?mode=对弈) · [同关竞速](https://technology1521.github.io/yier-bubu-games/?mode=竞速) · [同关比拼](https://technology1521.github.io/yier-bubu-games/?mode=比拼)
 
@@ -94,10 +94,11 @@
 
 ## [谋略](https://technology1521.github.io/yier-bubu-games/?tab=tactics)
 
-前 15 款可以和电脑或好友轮流走棋。其余 20 款要在有限回合里分配资源或安排行动，联机时双方从同一关开始比分。
+共 36 款。除了 15 款棋盘对弈和 20 款回合制策略游戏，还可以在《萌将风云录》中用 32 位武将、64 招技能和 16 种手牌挑战 100 关。五人身份局由你和四名电脑武将同桌，前 5 关身份公开，之后可打出「侦察」查明敌友。用邀请码邀请一位好友即可双人对决。双方浏览器都能还原牌局，请只与可信好友对战。
 
 游戏 | 核心玩法 | 好友模式
 --- | --- | ---
+[萌将风云录](https://technology1521.github.io/yier-bubu-games/#lords) | 五人身份推理、武将技能搭配 | 对弈
 [重力四连](https://technology1521.github.io/yier-bubu-games/#tadrop) | 竖落连珠 | 对弈
 [翻面棋](https://technology1521.github.io/yier-bubu-games/#taflip) | 夹子变色 | 对弈
 [彩虹六角桥](https://technology1521.github.io/yier-bubu-games/#tahex) | 六边连通 | 对弈
